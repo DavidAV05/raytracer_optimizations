@@ -39,7 +39,8 @@ add_executable(simple_renderer src/main.cpp
         src/BVH-Emre/BVHValidationMain.h
         src/BVH-Emre/TraversalStats.h
         src/BVH-Emre/BVHMeshBenchmark.h
-        src/BVH-Emre/BVHCameraBenchmark.h)
+        src/BVH-Emre/BVHCameraBenchmark.h
+        src/BVH-Emre/BVH4.h)
 
 set_property(TARGET simple_renderer PROPERTY
         VS_DEBUGGER_WORKING_DIRECTORY ".")
