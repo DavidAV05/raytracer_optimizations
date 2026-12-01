@@ -4,11 +4,12 @@
 
 class SolidColor final : public Texture {
 public:
-    explicit constexpr SolidColor(const Color& color) noexcept
-        : color_(color) {}
+    explicit constexpr SolidColor(const Color &color) noexcept
+        : color_(color) {
+    }
 
     [[nodiscard]] Color value(
-        const Point3& point
+        [[maybe_unused]] const Point3 &point
     ) const override {
         return color_;
     }

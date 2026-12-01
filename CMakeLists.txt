@@ -35,7 +35,7 @@ add_executable(simple_renderer src/main.cpp
         src/Rendering/Renderer.h
         src/BVH-Emre/BVH.h
         src/BVH-Emre/BVHValidation.h
-        src/BVH-Emre/BVHValidationMain.cpp
+        #        src/BVH-Emre/BVHValidationMain.cpp
         src/BVH-Emre/BVHValidationMain.h
         src/BVH-Emre/TraversalStats.h
         src/BVH-Emre/BVHMeshBenchmark.h
@@ -48,13 +48,13 @@ set_property(TARGET simple_renderer PROPERTY
 
 configure_file(objFiles/monkey.obj objFiles/monkey.obj COPYONLY)
 
-if(MSVC)
+if (MSVC)
     target_compile_options(simple_renderer PRIVATE /W4)
-else()
+else ()
     target_compile_options(simple_renderer PRIVATE
             -Wall
             -Wextra
             -Wpedantic
             -Werror=unused-result
     )
-endif()
+endif ()

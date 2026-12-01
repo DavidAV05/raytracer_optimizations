@@ -19,7 +19,8 @@ public:
     bool shadowsEnabled = true;
 
     template<typename AccelerationStructure>
-    void render(Camera &camera, const Scene &scene, const AccelerationStructure &accelerationStructure) const {
+    void render(Camera &camera, const Scene &scene, const AccelerationStructure &accelerationStructure,
+                const std::string &outputPath = "render.ppm") const {
         if (samplesPerPixel <= 0) {
             throw std::invalid_argument("Samples per pixel must be positive");
         }
@@ -29,10 +30,10 @@ public:
         constexpr RayTracer<AccelerationStructure> rayTracer;
         const double sampleScale = 1.0 / samplesPerPixel;
 
-        std::ofstream image{"render.ppm"};
+        std::ofstream image{outputPath};
 
         if (!image) {
-            throw std::runtime_error("Could not create render.ppm");
+            throw std::runtime_error("Could not create " + outputPath);
         }
 
         image << "P3\n"
@@ -60,7 +61,7 @@ public:
             }
         }
         if (!image) {
-            throw std::runtime_error("Failed while writing render.ppm");
+            throw std::runtime_error("Failed while writing " + outputPath);
         }
 
         const std::chrono::duration<double> renderTime = std::chrono::steady_clock::now() - renderStart;
