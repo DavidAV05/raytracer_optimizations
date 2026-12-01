@@ -22,10 +22,6 @@ public:
         objects_.push_back(std::move(object));
     }
 
-    [[nodiscard]] std::vector<std::shared_ptr<Hittable> > getObjects() const noexcept {
-        return objects_;
-    }
-
     [[nodiscard]] bool hit(const Ray &ray, const Interval interval, HitRecord &record) const override {
         HitRecord tempRecord;
         bool hitAnything = false;
