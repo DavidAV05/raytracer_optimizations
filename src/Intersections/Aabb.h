@@ -10,18 +10,27 @@ class Aabb final {
 public:
     Aabb() = default;
 
-    Aabb(const Point3& minimum, const Point3& maximum)
-        : minimum_(minimum), maximum_(maximum) {}
+    Aabb(const Point3 &minimum, const Point3 &maximum)
+        : minimum_(minimum), maximum_(maximum) {
+        constexpr double delta = 0.0001;
 
-    [[nodiscard]] const Point3& minimum() const noexcept {
+        for (int axis = 0; axis < 3; ++axis) {
+            if (maximum_[axis] - minimum_[axis] < delta) {
+                minimum_[axis] -= delta;
+                maximum_[axis] += delta;
+            }
+        }
+    }
+
+    [[nodiscard]] const Point3 &minimum() const noexcept {
         return minimum_;
     }
 
-    [[nodiscard]] const Point3& maximum() const noexcept {
+    [[nodiscard]] const Point3 &maximum() const noexcept {
         return maximum_;
     }
 
-    [[nodiscard]] bool hit(const Ray& ray, Interval interval) const noexcept {
+    [[nodiscard]] bool hit(const Ray &ray, Interval interval) const noexcept {
         for (int axis = 0; axis < 3; ++axis) {
             const double origin = component(ray.origin(), axis);
             const double direction = component(ray.direction(), axis);
@@ -52,7 +61,7 @@ public:
         return true;
     }
 
-    void include(const Aabb& other) noexcept {
+    void include(const Aabb &other) noexcept {
         minimum_ = Point3{
             std::min(minimum_.x(), other.minimum_.x()),
             std::min(minimum_.y(), other.minimum_.y()),
@@ -66,7 +75,7 @@ public:
     }
 
 private:
-    [[nodiscard]] static double component(const Vec3& value, int axis) noexcept {
+    [[nodiscard]] static double component(const Vec3 &value, int axis) noexcept {
         if (axis == 0) return value.x();
         if (axis == 1) return value.y();
         return value.z();

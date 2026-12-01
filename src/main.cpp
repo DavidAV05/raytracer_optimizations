@@ -12,6 +12,7 @@
 #include "../Shapes/Triangle.h"
 #include "../Textures/CheckerBoardTexture.h"
 #include "../Textures/SolidColor.h"
+#include "Intersections/BVH_david.h"
 
 int main(const int argc, char *argv[]) {
     if (argc > 2) {
@@ -48,7 +49,8 @@ int main(const int argc, char *argv[]) {
     renderer.samplesPerPixel = 1;
     renderer.depth = 3;
     renderer.shadowsEnabled = true;
-    renderer.render<HittableList>(camera, scene, scene.hittableList());
+    renderer.render(camera, scene, BVH(scene));
+    // renderer.render(camera, scene, scene.hittableList());
 
     return 0;
 }
