@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -12,9 +13,10 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
-#include <chrono>
+
 #include "BVHMeshBenchmark.h"
 #include "TraversalStats.h"
+#include "BVH4.h"
 
 #include "../Intersections/Ray.h"
 #include "../Intersections/Hittable.h"
@@ -155,8 +157,9 @@ inline std::vector<Ray> generatePrimaryRays(
 }
 
 
+template <typename BVHType>  //Template yaptık -> hem BVH hem BVH+ kullanabilsin diye
 inline ViewBenchmarkResult benchmarkCamera(
-    const BVH& bvh,
+    const BVHType& bvh,
     const CameraView& camera,
     const std::vector<Ray>& rays,
     std::ofstream& rayCsv,
@@ -212,9 +215,10 @@ inline ViewBenchmarkResult benchmarkCamera(
 
     return result;
 }
+template <typename FirstBVH, typename SecondBVH>
 inline std::size_t countBVHMismatches(
-    const BVH& firstBVH,
-    const BVH& secondBVH,
+    const FirstBVH& firstBVH,
+    const SecondBVH& secondBVH,
     const std::vector<Ray>& rays
 ) {
     std::size_t mismatches = 0;
@@ -446,6 +450,32 @@ inline void runBVHCameraBenchmark(
     std::cout << "Both BVHs constructed successfully.\n";
 
     // =============================================
+    // BUILD 4-WIDE BVH
+    // =============================================
+
+    std::cout << "Building 4-Wide BVH...\n";
+
+    auto wideObjects = objects;
+
+    const auto wideBuildStart =
+        std::chrono::steady_clock::now();
+
+    const BVH4 bvh4(
+        std::move(wideObjects),
+        maxLeafSize
+    );
+
+    const auto wideBuildEnd =
+        std::chrono::steady_clock::now();
+
+    const double wideBuildMs =
+        std::chrono::duration<double, std::milli>(
+            wideBuildEnd - wideBuildStart
+        ).count();
+
+    std::cout << "4-Wide BVH constructed successfully.\n";
+
+    // =============================================
     // CAMERA VIEWPOINTS
     // =============================================
 
@@ -492,32 +522,45 @@ inline void runBVHCameraBenchmark(
               << totalRayCount << '\n';
 
     // =============================================
-    // VALIDATE MEDIAN AGAINST SAH
+    // VALIDATE ALL BVH IMPLEMENTATIONS
     // =============================================
 
     std::cout << "\n===== BVH CORRECTNESS CHECK =====\n";
 
     for (std::size_t i = 0; i < cameras.size(); ++i) {
 
-        const std::size_t mismatches =
+        // Median vs SAH
+        const std::size_t sahMismatches =
             countBVHMismatches(
                 medianBVH,
                 sahBVH,
                 cameraRays[i]
             );
 
-        std::cout << cameras[i].name
-                  << " mismatches: "
-                  << mismatches << '\n';
+        // Median vs BVH4
+        const std::size_t wideMismatches =
+            countBVHMismatches(
+                medianBVH,
+                bvh4,
+                cameraRays[i]
+            );
 
-        if (mismatches != 0) {
+        std::cout << "\n" << cameras[i].name << '\n';
+
+        std::cout << "Median vs SAH mismatches: "
+                  << sahMismatches << '\n';
+
+        std::cout << "Median vs BVH4 mismatches: "
+                  << wideMismatches << '\n';
+
+        if (sahMismatches != 0 || wideMismatches != 0) {
             throw std::runtime_error(
-                "Median and SAH BVHs produced different hit results."
+                "BVH implementations produced different hit results."
             );
         }
     }
 
-    std::cout << "Correctness check: PASSED\n";
+    std::cout << "\nCorrectness check: PASSED\n";
 
     // =============================================
     // SAVE BUILD TIMES
@@ -533,20 +576,29 @@ inline void runBVHCameraBenchmark(
         );
     }
 
+    // Write header first.
     buildCsv
         << "BVH,TriangleCount,BuildTimeMilliseconds\n";
 
     buildCsv << std::fixed << std::setprecision(6);
 
+    // Median
     buildCsv
         << "Median,"
         << objects.size() << ','
         << medianBuildMs << '\n';
 
+    // SAH
     buildCsv
         << "SAH,"
         << objects.size() << ','
         << sahBuildMs << '\n';
+
+    // 4-Wide
+    buildCsv
+        << "BVH4,"
+        << objects.size() << ','
+        << wideBuildMs << '\n';
 
     buildCsv.close();
 
@@ -557,6 +609,9 @@ inline void runBVHCameraBenchmark(
 
     std::cout << "SAH: "
               << sahBuildMs << " ms\n";
+
+    std::cout << "BVH4: "
+              << wideBuildMs << " ms\n";
 
     // =============================================
     // OPEN PER-RAY CSV
@@ -615,6 +670,28 @@ inline void runBVHCameraBenchmark(
                 cameraRays[i],
                 rayCsv,
                 "SAH"
+            );
+
+        printBenchmarkResult(result);
+
+        results.push_back(result);
+    }
+
+    // =============================================
+    // BENCHMARK 4-WIDE BVH
+    // =============================================
+
+    std::cout << "\n===== 4-WIDE BVH BENCHMARK =====\n";
+
+    for (std::size_t i = 0; i < cameras.size(); ++i) {
+
+        const ViewBenchmarkResult result =
+            benchmarkCamera(
+                bvh4,
+                cameras[i],
+                cameraRays[i],
+                rayCsv,
+                "BVH4"
             );
 
         printBenchmarkResult(result);

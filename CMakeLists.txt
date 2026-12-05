@@ -40,7 +40,7 @@ add_executable(simple_renderer src/main.cpp
         src/BVH-Emre/TraversalStats.h
         src/BVH-Emre/BVHMeshBenchmark.h
         src/BVH-Emre/BVHCameraBenchmark.h
-        src/Rendering/Renderer.h
+        src/BVH-Emre/BVH4.h
         src/Intersections/BVH_david.h)
 
 set_property(TARGET simple_renderer PROPERTY
