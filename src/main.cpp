@@ -14,6 +14,8 @@
 #include "Intersections/BVH_david.h"
 #include <CLI/CLI.hpp>
 
+#include "Intersections/BIH.h"
+
 
 static void create_scene_and_render(const std::string &meshPath,
                                     const std::string outputPath,
@@ -50,6 +52,8 @@ static void create_scene_and_render(const std::string &meshPath,
         renderer.render(camera, scene, scene.hittableList(), outputPath);
     } else if (accelerationStructure == "bvh_david") {
         renderer.render(camera, scene, BVH(scene), outputPath);
+    } else if (accelerationStructure == "bih") {
+        renderer.render(camera, scene, BIH(scene), outputPath);
     } else {
         throw std::runtime_error("Invalid acceleration structure: " + accelerationStructure);
     }
@@ -67,7 +71,7 @@ int main(const int argc, char *argv[]) {
     app.add_option("-a,--acceleration_structure",
                    accelerationStructure,
                    "The acceleration structure to use"
-    )->check(CLI::IsMember({"bvh_david", "brute_force"}));
+    )->check(CLI::IsMember({"bvh_david", "brute_force", "bih"}));
 
     CLI11_PARSE(app, argc, argv);
 

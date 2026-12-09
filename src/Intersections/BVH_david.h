@@ -22,7 +22,8 @@ struct BVHNode {
 
 class BVH {
 public:
-    explicit BVH(const Scene &scene) {
+    explicit BVH(const Scene &scene)
+    {
         for (const auto &object: scene.hittableList().objects()) {
             Aabb bounds;
 

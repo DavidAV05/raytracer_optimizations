@@ -1,0 +1,363 @@
+//
+// Created by david on 12/2/26.
+//
+
+#ifndef SIMPLE_RENDERER_BIH_H
+#define SIMPLE_RENDERER_BIH_H
+#include <cstdint>
+#include <iostream>
+#include <numeric>
+
+#include "Aabb.h"
+#include "../Scene/Scene.h"
+#include "../Types/SimpleRT.h"
+
+#endif //SIMPLE_RENDERER_BIH_H
+
+class Scene;
+
+struct BIHNode {
+    float leftMax = 0.0f;
+    float rightMin = 0.0f;
+
+    uint32_t leftChildIdx = 0;
+    uint32_t rightChildIdx = 0;
+
+    uint32_t firstPrimIdx = 0;
+    uint32_t primCount = 0;
+
+    uint8_t axis = 0;
+};
+
+class BIH {
+public:
+    explicit BIH(const Scene &scene) {
+        for (const auto &object: scene.hittableList().objects()) {
+            Aabb bounds;
+
+            if (object->boundingBox(bounds)) {
+                objects_.push_back(object);
+            } else {
+                unboundedObjects_.push_back(object);
+            }
+        }
+
+        totalPrimitiveCount_ =
+                static_cast<uint32_t>(objects_.size());
+
+        if (totalPrimitiveCount_ == 0) {
+            return;
+        }
+
+        bihNodes_.resize(2 * totalPrimitiveCount_ - 1);
+        centroids_.resize(totalPrimitiveCount_);
+        objectsIdx_.resize(totalPrimitiveCount_);
+
+        buildBVH();
+    }
+
+    [[nodiscard]] bool hit(
+        const Ray &ray,
+        const Interval &interval,
+        HitRecord &record
+    ) const {
+        bool hitAnything = false;
+        double closestSoFar = interval.max();
+
+        // Test objects that don't have a bounding box.
+        for (const auto &object: unboundedObjects_) {
+            HitRecord tempRecord;
+
+            if (object->hit(
+                ray,
+                Interval(interval.min(), closestSoFar),
+                tempRecord
+            )) {
+                hitAnything = true;
+                closestSoFar = tempRecord.t;
+                record = tempRecord;
+            }
+        }
+
+        // Test bounded objects using the BIH.
+        if (totalPrimitiveCount_ > 0) {
+            const bool hitBounded = hit(
+                ray,
+                Interval(interval.min(), closestSoFar),
+                record,
+                rootNodeIdx_,
+                rootBounds_
+            );
+
+            hitAnything = hitAnything || hitBounded;
+        }
+
+        return hitAnything;
+    }
+
+private:
+    uint32_t rootNodeIdx_ = 0;
+    // root node is zero, so one node is always used.
+    uint32_t nodesUsed_ = 1;
+    std::vector<BIHNode> bihNodes_;
+
+    uint32_t totalPrimitiveCount_;
+    std::vector<std::shared_ptr<Hittable> > objects_;
+    std::vector<std::shared_ptr<Hittable> > unboundedObjects_;
+    std::vector<uint32_t> objectsIdx_;
+    std::vector<Vec3> centroids_;
+    Aabb rootBounds_;
+
+    [[nodiscard]] bool hit(
+        const Ray &ray,
+        const Interval &interval,
+        HitRecord &record,
+        const uint nodeIdx,
+        const Aabb &nodeBounds
+    ) const {
+        const BIHNode &node = bihNodes_[nodeIdx];
+
+        // Test whether the ray intersects this node's cell bounds.
+        if (!nodeBounds.hit(ray, interval)) {
+            return false;
+        }
+
+        // Leaf node: test its primitives.
+        if (node.primCount > 0) {
+            bool hitAnything = false;
+            double closestSoFar = interval.max();
+
+            for (uint32_t i = node.firstPrimIdx;
+                 i < node.firstPrimIdx + node.primCount;
+                 ++i) {
+                HitRecord tempRecord;
+
+                if (objects_[objectsIdx_[i]]->hit(
+                    ray,
+                    Interval(interval.min(), closestSoFar),
+                    tempRecord
+                )) {
+                    hitAnything = true;
+                    closestSoFar = tempRecord.t;
+                    record = tempRecord;
+                }
+            }
+
+            return hitAnything;
+        }
+
+        // Internal node: construct the child cell bounds.
+        Aabb leftBounds = nodeBounds;
+        Aabb rightBounds = nodeBounds;
+
+        leftBounds.maximum()[node.axis] = node.leftMax;
+        rightBounds.minimum()[node.axis] = node.rightMin;
+
+        // Visit the left child first.
+        const bool hitLeft = hit(
+            ray,
+            interval,
+            record,
+            node.leftChildIdx,
+            leftBounds
+        );
+
+        // If the left child produced a hit, limit the right child's
+        // search interval to the closest hit found so far.
+        Interval rightInterval = interval;
+
+        if (hitLeft) {
+            rightInterval = Interval(interval.min(), record.t);
+        }
+
+        // Visit the right child.
+        const bool hitRight = hit(
+            ray,
+            rightInterval,
+            record,
+            node.rightChildIdx,
+            rightBounds
+        );
+
+        return hitLeft || hitRight;
+    }
+
+    void buildBVH() {
+        // Populate object idx vector
+        std::iota(objectsIdx_.begin(), objectsIdx_.end(), 0);
+
+        for (uint i = 0; i < totalPrimitiveCount_; i++) {
+            Aabb bounds;
+            const bool test = objects_[i]->boundingBox(bounds);
+
+            if (!test) {
+                throw std::runtime_error("BVH objects need bounding box");
+            }
+
+            centroids_[i] = (bounds.maximum() + bounds.minimum()) * 0.5f;
+        }
+
+        // Assign all triangles to the root node
+        BIHNode &root = bihNodes_[rootNodeIdx_];
+        root.leftChildIdx = root.rightChildIdx = 0;
+        root.firstPrimIdx = 0;
+        root.primCount = totalPrimitiveCount_;
+
+        rootBounds_ = CalculateBoundsOfAllPrimitives(rootNodeIdx_);
+
+        // Subdivide root node
+        Subdivide(rootNodeIdx_, rootBounds_);
+
+        std::cout << "Objects: " << objects_.size() << '\n';
+        std::cout << "Primitives: " << totalPrimitiveCount_ << '\n';
+        std::cout << "Nodes used: " << nodesUsed_ << '\n';
+    }
+
+    void Subdivide(const uint nodeIdx, const Aabb &nodeBounds) {
+        BIHNode *node = &bihNodes_[nodeIdx];
+        if (node->primCount <= 2) return;
+
+        // Determine dominant axes of bounding box
+
+        Vec3 extent = nodeBounds.maximum() - nodeBounds.minimum();
+
+        int axis = 0;
+        if (extent.y() > extent.x()) axis = 1;
+        if (extent.z() > extent[axis]) axis = 2;
+
+        // Assign axis to node
+        node->axis = axis;
+
+        // Assign the objects correctly to the child nodes
+
+        const double splitPos = nodeBounds.minimum()[axis] + extent[axis] * 0.5;
+        AssignChildrenFromSplit(nodeIdx, splitPos, axis);
+
+        // Calculate the leftMax and rightMin
+
+        const std::tuple<float, float> splitValues = UpdateNodeLeftMaxRightMin(nodeIdx, axis);
+        const float leftMax = get<0>(splitValues);
+        const float rightMin = get<1>(splitValues);
+
+        node->leftMax = leftMax;
+        node->rightMin = rightMin;
+
+        // Calculate AABB's of children
+
+        Aabb leftBounds = nodeBounds;
+        Aabb rightBounds = nodeBounds;
+
+        // Clip the child bounds along the splitting axis
+        leftBounds.maximum()[axis] = leftMax;
+        rightBounds.minimum()[axis] = rightMin;
+
+        Subdivide(node->leftChildIdx, leftBounds);
+        Subdivide(node->rightChildIdx, rightBounds);
+    }
+
+    void AssignChildrenFromSplit(const uint nodeIdx, const double splitPos, const int splitAxis) {
+        if (splitAxis >= 3 || splitAxis < 0) {
+            throw std::runtime_error("Axis goes from 0 through 2");
+        }
+        BIHNode &node = bihNodes_[nodeIdx];
+
+        // If the split failed, this node remains a leaf.
+        if (node->primCount > 0) {
+            return;
+        }
+
+        // Check which object is on splitpoint?
+        int i = static_cast<int>(node.firstPrimIdx);
+        int j = i + static_cast<int>(node.primCount) - 1;
+
+        while (i <= j) {
+            // Get value of 3D vector of most changed axes.
+            if (centroids_[i][splitAxis] < splitPos)
+                i++;
+            else {
+                std::swap(objectsIdx_.at(i), objectsIdx_.at(j));
+                std::swap(centroids_.at(i), centroids_.at(j));
+                j--;
+            }
+        }
+
+        // Assign objects to baby nodes
+        const uint leftCount = i - node.firstPrimIdx;
+        if (leftCount == 0 || leftCount == node.primCount) return;
+        const uint leftChildIdx = nodesUsed_++;
+        const uint rightChildIdx = nodesUsed_++;
+
+
+        bihNodes_[leftChildIdx].firstPrimIdx = node.firstPrimIdx;
+        bihNodes_[leftChildIdx].primCount = leftCount;
+        bihNodes_[rightChildIdx].firstPrimIdx = i;
+        bihNodes_[rightChildIdx].primCount = node.primCount - leftCount;
+
+        node.leftChildIdx = leftChildIdx;
+        node.rightChildIdx = rightChildIdx;
+        node.primCount = 0;
+    }
+
+    [[nodiscard]] std::tuple<float, float> UpdateNodeLeftMaxRightMin(const uint nodeIdx, const uint axis) const {
+        const auto leftChild = bihNodes_[bihNodes_[nodeIdx].leftChildIdx];
+        const uint leftFirst = leftChild.firstPrimIdx;
+        const uint leftCount = leftChild.primCount;
+
+        const auto rightChild = bihNodes_[bihNodes_[nodeIdx].rightChildIdx];
+        const uint rightFirst = rightChild.firstPrimIdx;
+        const uint rightCount = rightChild.primCount;
+
+        float leftMax = static_cast<float>(-simpleRT::infinity);
+        float rightMin = static_cast<float>(simpleRT::infinity);
+
+        for (int i = 0; i < static_cast<int>(leftCount); i++) {
+            Aabb bounds;
+
+            bool test = objects_[objectsIdx_[leftFirst + i]]->boundingBox(bounds);
+            if (!test) {
+                throw std::runtime_error("BIH objects need bounding box");
+            }
+
+            leftMax = std::max(leftMax, static_cast<float>(bounds.maximum()[static_cast<int>(axis)]));
+        }
+
+        for (int i = 0; i < static_cast<int>(rightCount); i++) {
+            Aabb bounds;
+
+            bool test = objects_[objectsIdx_[rightFirst + i]]->boundingBox(bounds);
+            if (!test) {
+                throw std::runtime_error("BIH objects need bounding box");
+            }
+
+            rightMin = std::min(rightMin, static_cast<float>(bounds.minimum()[static_cast<int>(axis)]));
+        }
+
+        return {leftMax, rightMin};
+    }
+
+    [[nodiscard]] Aabb CalculateBoundsOfAllPrimitives(const uint nodeIdx) const {
+        const BIHNode &node = bihNodes_[nodeIdx];
+
+        if (node.primCount <= 0) throw std::runtime_error("BVH nodes need at least one primitive");
+
+        // Initialise maxBounds
+        Aabb maxBounds;
+        bool result = objects_[objectsIdx_[node.firstPrimIdx]]->boundingBox(maxBounds);
+        if (!result) {
+            throw std::runtime_error("BIH objects need bounding box");
+        }
+
+        for (int i = static_cast<int>(node.firstPrimIdx); i < static_cast<int>(node.firstPrimIdx + node.primCount); i++) {
+            Aabb bounds;
+
+            result = objects_[objectsIdx_[i]]->boundingBox(bounds);
+
+            if (!result) {
+                throw std::runtime_error("BIH objects need bounding box");
+            }
+            maxBounds.include(bounds);
+        }
+
+        return maxBounds;
+    }
+};
