@@ -13,7 +13,7 @@
 #include "../Intersections/Ray.h"
 #include "../../Shapes/Triangle.h"
 
-class Scene final {
+class Scene {
 public:
     void addObject(std::shared_ptr<Hittable> object) {
         ++objectCount_;

@@ -22,6 +22,14 @@ public:
         }
     }
 
+    [[nodiscard]] Point3 &minimum() noexcept {
+        return minimum_;
+    }
+
+    [[nodiscard]] Point3 &maximum() noexcept {
+        return maximum_;
+    }
+
     [[nodiscard]] const Point3 &minimum() const noexcept {
         return minimum_;
     }
@@ -29,6 +37,7 @@ public:
     [[nodiscard]] const Point3 &maximum() const noexcept {
         return maximum_;
     }
+
 
     [[nodiscard]] bool hit(const Ray &ray, Interval interval) const noexcept {
         for (int axis = 0; axis < 3; ++axis) {
