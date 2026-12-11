@@ -42,7 +42,10 @@ add_executable(simple_renderer src/main.cpp
         src/BVH-Emre/BVHCameraBenchmark.h
         src/Rendering/Renderer.h
         src/Intersections/BVH_david.h
-        src/Intersections/BIH.h)
+        src/Intersections/BIH.h
+        src/Scene/BusyScene.h
+        src/Scene/BasicScene.h
+        src/Scene/BusySceneCoupleStrays.h)
 
 set_property(TARGET simple_renderer PROPERTY
         VS_DEBUGGER_WORKING_DIRECTORY ".")
