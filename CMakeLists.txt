@@ -35,13 +35,16 @@ add_executable(simple_renderer src/main.cpp
         src/Rendering/Renderer.h
         src/BVH-Emre/BVH.h
         src/BVH-Emre/BVHValidation.h
-        #        src/BVH-Emre/BVHValidationMain.cpp
         src/BVH-Emre/BVHValidationMain.h
         src/BVH-Emre/TraversalStats.h
         src/BVH-Emre/BVHMeshBenchmark.h
         src/BVH-Emre/BVHCameraBenchmark.h
         src/BVH-Emre/BVH4.h
-        src/Intersections/BVH_david.h)
+        src/Intersections/BVH_david.h
+        src/BVH-Emre/BVHValidationMain.cpp
+        src/KD-Tree/KDTree.h
+        src/KD-Tree/KDTreeValidationMain.cpp
+        src/KD-Tree/KDTreeValidationMain.h)
 
 set_property(TARGET simple_renderer PROPERTY
         VS_DEBUGGER_WORKING_DIRECTORY ".")

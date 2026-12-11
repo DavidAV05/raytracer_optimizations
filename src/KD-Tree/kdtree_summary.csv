@@ -1,0 +1,4 @@
+BVH,Camera,TotalRays,HitRays,MissRays,AvgTraversalSteps,MinTraversalSteps,MaxTraversalSteps,AvgBoundsTests,MinBoundsTests,MaxBoundsTests,AvgTriangleTests,MinTriangleTests,MaxTriangleTests
+KDTree,Front,19200,2304,16896,32.885156,1,310,32.885156,1,310,17.780990,0,195
+KDTree,Side,19200,1905,17295,24.175625,1,360,24.175625,1,360,12.149635,0,209
+KDTree,Diagonal,19200,2803,16397,40.554635,1,372,40.554635,1,372,20.970156,0,194
