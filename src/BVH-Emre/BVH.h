@@ -12,7 +12,7 @@
 #include "../Types/Vec3.h"
 #include <array>
 #include <limits>
-
+namespace BVH_SAH_4W {
 enum class BVHSplitMethod
 {
     Median,
@@ -192,17 +192,18 @@ private:
 ) const {
 
     // STEP 1: Count the visited node.
-    if (stats) {
-        ++stats->traversalSteps;
-    }
-
-    // STEP 2: Count and test the node's bounding box.
+    // Count every bounding box test.
     if (stats) {
         ++stats->boundsTests;
     }
 
     if (!node.bounds.hit(ray, interval)) {
         return false;
+    }
+
+    // Count nodes whose bounding boxes intersect the ray.
+    if (stats) {
+        ++stats->traversalSteps;
     }
 
     // STEP 3: If this is a leaf, test its triangles.
@@ -581,3 +582,4 @@ private:
     return node;
 }
 };
+}

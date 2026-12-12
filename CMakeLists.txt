@@ -2,6 +2,17 @@ cmake_minimum_required(VERSION 3.20)
 
 project(simple_renderer LANGUAGES CXX)
 
+# CLI11 finder
+include(FetchContent)
+
+FetchContent_Declare(
+        cli11_proj
+        GIT_REPOSITORY https://github.com/CLIUtils/CLI11.git
+        GIT_TAG v2.7.2
+)
+
+FetchContent_MakeAvailable(cli11_proj)
+
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
@@ -46,9 +57,17 @@ add_executable(simple_renderer src/main.cpp
         src/Scene/BasicScene.h
         src/Scene/BusySceneCoupleStrays.h
         src/KD-Tree/KDTree.h
-        src/KD-Tree/KDTreeValidationMain.h)
+        src/KD-Tree/KDTreeValidationMain.h
+        src/Intersections/SceneAccelerationAdapter.h
+        src/Experiments/ExperimentRunner.h
+        src/Experiments/ExperimentRunner.cpp
+        src/Experiments/ExperimentStats.h
+        src/Experiments/ExperimentResults.h
+        src/Experiments/CsvWriter.h
+        src/Experiments/CsvWriter.cpp
+)
 
-
+target_link_libraries(simple_renderer PRIVATE CLI11::CLI11)
 set_property(TARGET simple_renderer PROPERTY
         VS_DEBUGGER_WORKING_DIRECTORY ".")
 
