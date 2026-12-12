@@ -6,8 +6,10 @@
 
 #include "../Scene/Scene.h"
 #include "../Types/Vec3.h"
+#include "../BVH-Emre/TraversalStats.h"
 #include "Hittable.h"
 #include <numeric>
+
 
 struct BVHNode {
     Vec3 aabbMin;
@@ -46,8 +48,25 @@ public:
 
         buildBVH();
     }
+    [[nodiscard]] bool hit(
+        const Ray& ray,
+        const Interval& interval,
+        HitRecord& record
+    ) const {
+        return hitImpl(ray, interval, record, nullptr);
+    }
 
     [[nodiscard]] bool hit(
+        const Ray& ray,
+        const Interval& interval,
+        HitRecord& record,
+        TraversalStats& stats
+    ) const {
+        stats.reset();
+        return hitImpl(ray, interval, record, &stats);
+    }
+
+/*    [[nodiscard]] bool hit(
         const Ray &ray,
         const Interval &interval,
         HitRecord &record
@@ -85,7 +104,10 @@ public:
         }
 
         return hitAnything;
-    }
+    }  */ //Gonna check it again
+
+
+
 
 private:
     uint32_t rootNodeIdx_ = 0;
@@ -98,6 +120,49 @@ private:
     std::vector<std::shared_ptr<Hittable> > unboundedObjects_;
     std::vector<uint32_t> objectsIdx_;
     std::vector<Vec3> centroids_;
+
+    [[nodiscard]] bool hitImpl(
+        const Ray& ray,
+        const Interval& interval,
+        HitRecord& record,
+        TraversalStats* stats
+    ) const {
+        bool hitAnything = false;
+        double closestSoFar = interval.max();
+
+        HitRecord tempRecord;
+
+        // First: test bounded objects using the BVH.
+        if (!bvhNodes_.empty()) {
+            if (hit(
+                ray,
+                Interval(interval.min(), closestSoFar),
+                tempRecord,
+                rootNodeIdx_,
+                stats
+            )) {
+                hitAnything = true;
+                closestSoFar = tempRecord.t;
+                record = tempRecord;
+            }
+        }
+
+        // Second: test unbounded objects directly.
+        // These are not counted as triangle tests.
+        for (const auto& object : unboundedObjects_) {
+            if (object->hit(
+                ray,
+                Interval(interval.min(), closestSoFar),
+                tempRecord
+            )) {
+                hitAnything = true;
+                closestSoFar = tempRecord.t;
+                record = tempRecord;
+            }
+        }
+
+        return hitAnything;
+    }
 
     void buildBVH() {
         // Populate object idx vector
@@ -131,12 +196,29 @@ private:
         std::cout << "Nodes used: " << nodesUsed_ << '\n';
     }
 
-    [[nodiscard]] bool hit(const Ray &ray, const Interval &interval, HitRecord &record, const uint nodeIdx) const {
-        const BVHNode &node = bvhNodes_[nodeIdx];
+    [[nodiscard]] bool hit(
+        const Ray& ray,
+        const Interval& interval,
+        HitRecord& record,
+        const uint nodeIdx,
+        TraversalStats* stats
+    ) const {
+        const BVHNode& node = bvhNodes_[nodeIdx];
 
         const auto aabb = Aabb(node.aabbMin, node.aabbMax);
+
+        // Count every bounding box test.
+        if (stats) {
+            ++stats->boundsTests;
+        }
+
         if (!aabb.hit(ray, interval)) {
             return false;
+        }
+
+        // Count nodes whose bounding boxes intersect the ray.
+        if (stats) {
+            ++stats->traversalSteps;
         }
 
         // Leaf node
@@ -145,31 +227,54 @@ private:
             double closestSoFar = interval.max();
 
             for (uint32_t i = node.firstPrimIdx;
-                 i < node.firstPrimIdx + node.primCount; ++i) {
+                 i < node.firstPrimIdx + node.primCount;
+                 ++i) {
+
                 HitRecord tempRecord;
+
+                // Count each primitive intersection attempt.
+                if (stats) {
+                    ++stats->intersectionTests;
+                }
 
                 if (objects_[objectsIdx_[i]]->hit(
                     ray,
                     Interval(interval.min(), closestSoFar),
-                    tempRecord)) {
+                    tempRecord
+                )) {
                     hitAnything = true;
                     closestSoFar = tempRecord.t;
                     record = tempRecord;
                 }
-            }
+                 }
 
             return hitAnything;
         }
 
-        const bool hitLeft = hit(ray, interval, record, node.leftChild);
+        // Traverse left child.
+        const bool hitLeft = hit(
+            ray,
+            interval,
+            record,
+            node.leftChild,
+            stats
+        );
 
-        // Only overwrite left hit, if the right hit is closer. Basically just make
-        // it look at the interval BEFORE the left hit.
+        // Check whether the right child can contain a closer hit.
         Interval rightInterval = interval;
+
         if (hitLeft) {
             rightInterval = Interval(interval.min(), record.t);
         }
-        const bool hitRight = hit(ray, rightInterval, record, node.rightChild);
+
+        // Traverse right child.
+        const bool hitRight = hit(
+            ray,
+            rightInterval,
+            record,
+            node.rightChild,
+            stats
+        );
 
         return hitLeft || hitRight;
     }

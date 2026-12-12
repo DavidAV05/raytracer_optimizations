@@ -1,0 +1,4 @@
+Algorithm,Camera,TotalRays,HitRays,MissRays,AvgTraversalSteps,MinTraversalSteps,MaxTraversalSteps,AvgBoundsTests,MinBoundsTests,MaxBoundsTests,AvgTriangleTests,MinTriangleTests,MaxTriangleTests
+BVH_David,Front,19200,18408,792,102.732396,8,355,173.614375,17,585,44.827240,0,340
+BVH_David,Side,19200,17416,1784,97.139010,9,375,166.637500,19,603,38.638542,0,361
+BVH_David,Diagonal,19200,19200,0,166.053646,18,394,275.256562,33,615,80.699010,0,372

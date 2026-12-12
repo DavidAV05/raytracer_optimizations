@@ -13,6 +13,7 @@
 #include <stdexcept>
 
 #include "Aabb.h"
+#include "../BVH-Emre/TraversalStats.h"
 #include "../Scene/Scene.h"
 #include "../Types/SimpleRT.h"
 
@@ -59,6 +60,23 @@ public:
     }
 
     [[nodiscard]] bool hit(
+    const Ray& ray,
+    const Interval& interval,
+    HitRecord& record
+) const {
+        return hitImpl(ray, interval, record, nullptr);
+    }
+
+    [[nodiscard]] bool hit(
+        const Ray& ray,
+        const Interval& interval,
+        HitRecord& record,
+        TraversalStats& stats
+    ) const {
+        stats.reset();
+        return hitImpl(ray, interval, record, &stats);
+    }
+/*    [[nodiscard]] bool hit(
         const Ray &ray,
         const Interval &interval,
         HitRecord &record
@@ -95,7 +113,7 @@ public:
         }
 
         return hitAnything;
-    }
+    } */
 
 private:
     uint32_t rootNodeIdx_ = 0;
@@ -110,18 +128,70 @@ private:
     std::vector<Vec3> centroids_;
     Aabb rootBounds_;
 
-    [[nodiscard]] bool hit(
-        const Ray &ray,
-        const Interval &interval,
-        HitRecord &record,
-        const uint nodeIdx,
-        const Aabb &nodeBounds
-    ) const {
-        const BIHNode &node = bihNodes_[nodeIdx];
+    [[nodiscard]] bool hitImpl(
+    const Ray& ray,
+    const Interval& interval,
+    HitRecord& record,
+    TraversalStats* stats
+) const {
+        bool hitAnything = false;
+        double closestSoFar = interval.max();
 
+        // Test objects that don't have a bounding box.
+        // These are not counted as triangle tests.
+        for (const auto& object : unboundedObjects_) {
+            HitRecord tempRecord;
+
+            if (object->hit(
+                ray,
+                Interval(interval.min(), closestSoFar),
+                tempRecord
+            )) {
+                hitAnything = true;
+                closestSoFar = tempRecord.t;
+                record = tempRecord;
+            }
+        }
+
+        // Test bounded objects using the BIH.
+        if (totalPrimitiveCount_ > 0) {
+            const bool hitBounded = hit(
+                ray,
+                Interval(interval.min(), closestSoFar),
+                record,
+                rootNodeIdx_,
+                rootBounds_,
+                stats
+            );
+
+            hitAnything = hitAnything || hitBounded;
+        }
+
+        return hitAnything;
+    }
+
+    [[nodiscard]] bool hit(
+        const Ray& ray,
+        const Interval& interval,
+        HitRecord& record,
+        const uint nodeIdx,
+        const Aabb& nodeBounds,
+        TraversalStats* stats
+    ) const {
+        const BIHNode& node = bihNodes_[nodeIdx];
+
+        // Count every cell bounds test.
+        if (stats) {
+            ++stats->boundsTests;
+        }
         // Test whether the ray intersects this node's cell bounds.
         if (!nodeBounds.hit(ray, interval)) {
             return false;
+        }
+
+        // Count nodes whose bounds intersect the ray.
+        if (stats) {
+            ++stats->traversalSteps;
         }
 
         // Leaf node: test its primitives.
@@ -133,6 +203,10 @@ private:
                  i < node.firstPrimIdx + node.primCount;
                  ++i) {
                 HitRecord tempRecord;
+
+                if (stats) {
+                    ++stats->intersectionTests;
+                }
 
                 if (objects_[objectsIdx_[i]]->hit(
                     ray,
@@ -161,7 +235,8 @@ private:
             interval,
             record,
             node.leftChildIdx,
-            leftBounds
+            leftBounds,
+            stats
         );
 
         // If the left child produced a hit, limit the right child's
@@ -178,7 +253,8 @@ private:
             rightInterval,
             record,
             node.rightChildIdx,
-            rightBounds
+            rightBounds,
+            stats
         );
 
         return hitLeft || hitRight;

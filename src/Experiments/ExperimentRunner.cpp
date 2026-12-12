@@ -18,6 +18,8 @@ using uint = unsigned int;
 #include "../BVH-Emre/BVH.h"
 #include "../BVH-Emre/BVH4.h"
 #include "../KD-Tree/KDTree.h"
+#include "../Intersections/BVH_david.h"
+#include "../Intersections/BIH.h"
 
 #include "../Intersections/SceneAccelerationAdapter.h"
 #include "../Intersections/HittableList.h"
@@ -248,13 +250,6 @@ void ExperimentRunner::run(
     const std::string algorithmFolder =
         getAlgorithmFolderName(algorithmName);
 
-    if (algorithmName == "bvh_david" || algorithmName == "bih") {
-        throw std::runtime_error(
-            algorithmFolder +
-            " does not have traversal statistics instrumentation yet.//TODO shoudl be integrated!!-emre"  //TODO EKLENECEK
-        );
-    }
-
     std::vector<std::shared_ptr<Hittable>> boundedObjects;
     std::vector<std::shared_ptr<Hittable>> unboundedObjects;
 
@@ -401,16 +396,36 @@ void ExperimentRunner::run(
     }
 
     // ---------------------------------------------------------
-    // DAVID BVH AND BIH
+    // DAVID BVH
     // ---------------------------------------------------------
 
-    else if (
-        algorithmName == "bvh_david" ||
-        algorithmName == "bih"
-    ) {
-        throw std::runtime_error(
-            algorithmFolder +
-            " does not have traversal statistics instrumentation yet."
+    else if (algorithmName == "bvh_david") {
+        BVH acceleration(scene);
+
+        totalMismatches = runExperiment(
+            acceleration,
+            scene.hittableList(),
+            cameras,
+            cameraRays,
+            algorithmFolder,
+            csvWriter
+        );
+    }
+
+    // ---------------------------------------------------------
+    // BIH
+    // ---------------------------------------------------------
+
+    else if (algorithmName == "bih") {
+        BIH acceleration(scene);
+
+        totalMismatches = runExperiment(
+            acceleration,
+            scene.hittableList(),
+            cameras,
+            cameraRays,
+            algorithmFolder,
+            csvWriter
         );
     }
 

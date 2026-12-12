@@ -55,6 +55,12 @@ static void create_scene_and_render(
         runner.run(scene, sceneName, accelerationStructure);
     }
 
+    // Skip rendering when no output path was provided.
+    if (outputPath.empty()) {
+        std::cout << "No output path provided. Rendering skipped.\n";
+        return;
+    }
+
     Camera camera;
     camera.aspectRatio = 16.0 / 9.0;
     camera.imageWidth = 1000;
@@ -161,7 +167,7 @@ int main(const int argc, char *argv[]) {
     CLI::App app{"Simple Ray Tracer"};
 
     std::string meshPath = "./objFiles/monkey.obj";
-    std::string outputPath = "render.ppm";
+    std::string outputPath; //= "render.ppm";
     std::string accelerationStructure = "brute_force";
     std::string sceneName = "basicScene";
 
@@ -193,9 +199,9 @@ int main(const int argc, char *argv[]) {
 
     CLI11_PARSE(app, argc, argv);
 
-    if (outputPath == "render.ppm") {
+/*    if (outputPath == "render.ppm") {
         outputPath = "render_" + accelerationStructure + ".ppm";
-    }
+    } */
 
     create_scene_and_render(meshPath, outputPath, accelerationStructure, sceneName, benchmarkMode);
 
