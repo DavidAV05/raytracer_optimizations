@@ -1,4 +1,4 @@
-Algorithm,Camera,TotalRays,HitRays,MissRays,AvgTraversalSteps,MinTraversalSteps,MaxTraversalSteps,AvgBoundsTests,MinBoundsTests,MaxBoundsTests,AvgTriangleTests,MinTriangleTests,MaxTriangleTests
-BVH_SAH,Front,19200,18408,792,97.103281,6,311,163.568333,13,505,49.601250,0,220
-BVH_SAH,Side,19200,17416,1784,79.323594,9,304,136.289271,19,483,36.661510,0,196
-BVH_SAH,Diagonal,19200,19200,0,132.674792,18,338,218.938021,35,517,74.303958,0,250
+Algorithm,Camera,TotalRays,HitRays,MissRays,AvgTraversalSteps,MinTraversalSteps,MaxTraversalSteps,AvgTriangleTests,MinTriangleTests,MaxTriangleTests
+BVH_SAH,Front,19200,18408,792,163.568333,13,505,49.601250,0,220
+BVH_SAH,Side,19200,17416,1784,136.289271,19,483,36.661510,0,196
+BVH_SAH,Diagonal,19200,19200,0,218.938021,35,517,74.303958,0,250

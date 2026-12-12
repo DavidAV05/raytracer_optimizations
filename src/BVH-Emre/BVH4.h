@@ -370,19 +370,16 @@ namespace BVH_SAH_4W {
             TraversalStats* stats
         ) const {
 
-            // Count every bounding box test.
+
+            // Count nodes whose bounding boxes intersect the ray.
             if (stats) {
-                ++stats->boundsTests;
+                ++stats->traversalSteps;
             }
 
             if (!node.bounds.hit(ray, interval)) {
                 return false;
             }
 
-            // Count nodes whose bounding boxes intersect the ray.
-            if (stats) {
-                ++stats->traversalSteps;
-            }
 
             // Test triangles stored in a leaf.
             if (node.isLeaf()) {

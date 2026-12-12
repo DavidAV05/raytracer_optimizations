@@ -191,19 +191,13 @@ private:
     TraversalStats* stats
 ) const {
 
-    // STEP 1: Count the visited node.
-    // Count every bounding box test.
+    // Count the visited node and its bounding box test.
     if (stats) {
-        ++stats->boundsTests;
+        ++stats->traversalSteps;
     }
 
     if (!node.bounds.hit(ray, interval)) {
         return false;
-    }
-
-    // Count nodes whose bounding boxes intersect the ray.
-    if (stats) {
-        ++stats->traversalSteps;
     }
 
     // STEP 3: If this is a leaf, test its triangles.

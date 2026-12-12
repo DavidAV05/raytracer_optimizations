@@ -179,7 +179,7 @@ int main(const int argc, char *argv[]) {
                    accelerationStructure,
                    "The acceleration structure to use"
                    )->check(CLI::IsMember({
-                   "bvh_david",
+                   "bvh_midpoint",
                    "brute_force",
                    "bih",
                    "bvh_median",

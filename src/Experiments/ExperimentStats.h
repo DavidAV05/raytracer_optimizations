@@ -38,12 +38,10 @@ struct ExperimentMetric {
 
 struct ExperimentStats {
     ExperimentMetric traversalSteps;
-    ExperimentMetric boundsTests;
     ExperimentMetric triangleTests;
 
     void add(const TraversalStats& stats) {
         traversalSteps.add(stats.traversalSteps);
-        boundsTests.add(stats.boundsTests);
         triangleTests.add(stats.intersectionTests);
     }
 };

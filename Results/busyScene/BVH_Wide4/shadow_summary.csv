@@ -1,0 +1,4 @@
+Algorithm,Camera,TotalShadowRays,OpaqueBlockedRays,TotalIntersectionQueries,AvgTraversalSteps,MinTraversalSteps,MaxTraversalSteps,AvgTriangleTests,MinTriangleTests,MaxTriangleTests
+BVH_Wide4,Front,4799,4195,4799,208.346531,1,421,63.391540,0,160
+BVH_Wide4,Side,6368,5737,6368,179.610867,1,421,49.904366,0,165
+BVH_Wide4,Diagonal,5696,3414,5696,150.634480,1,437,43.713834,0,162

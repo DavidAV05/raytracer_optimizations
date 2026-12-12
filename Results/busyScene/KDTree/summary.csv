@@ -1,4 +1,4 @@
-Algorithm,Camera,TotalRays,HitRays,MissRays,AvgTraversalSteps,MinTraversalSteps,MaxTraversalSteps,AvgBoundsTests,MinBoundsTests,MaxBoundsTests,AvgTriangleTests,MinTriangleTests,MaxTriangleTests
-KDTree,Front,19200,18408,792,77.173542,13,380,80.845938,14,387,50.996406,3,280
-KDTree,Side,19200,17416,1784,118.626510,16,732,120.794948,17,735,80.354323,5,427
-KDTree,Diagonal,19200,19200,0,201.093281,37,551,201.226510,37,558,130.005104,28,369
+Algorithm,Camera,TotalRays,HitRays,MissRays,AvgTraversalSteps,MinTraversalSteps,MaxTraversalSteps,AvgTriangleTests,MinTriangleTests,MaxTriangleTests
+KDTree,Front,19200,18408,792,80.845938,14,387,50.996406,3,280
+KDTree,Side,19200,17416,1784,120.794948,17,735,80.354323,5,427
+KDTree,Diagonal,19200,19200,0,201.226510,37,558,130.005104,28,369

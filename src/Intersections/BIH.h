@@ -180,18 +180,14 @@ private:
     ) const {
         const BIHNode& node = bihNodes_[nodeIdx];
 
-        // Count every cell bounds test.
+        // Count the visited node before testing its bounds.
         if (stats) {
-            ++stats->boundsTests;
+            ++stats->traversalSteps;
         }
+
         // Test whether the ray intersects this node's cell bounds.
         if (!nodeBounds.hit(ray, interval)) {
             return false;
-        }
-
-        // Count nodes whose bounds intersect the ray.
-        if (stats) {
-            ++stats->traversalSteps;
         }
 
         // Leaf node: test its primitives.

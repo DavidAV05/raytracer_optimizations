@@ -494,18 +494,12 @@
             // STEP 1: TEST THE CURRENT SPATIAL CELL
             // =====================================================
 
-            // Count every bounding box test.
             if (context.stats) {
-                ++context.stats->boundsTests;
+                ++context.stats->traversalSteps;
             }
 
             if (!node.bounds.hit(ray, cellInterval)) {
                 return;
-            }
-
-            // Count nodes whose bounding boxes intersect the ray.
-            if (context.stats) {
-                ++context.stats->traversalSteps;
             }
 
             // =====================================================

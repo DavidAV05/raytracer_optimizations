@@ -207,18 +207,13 @@ private:
 
         const auto aabb = Aabb(node.aabbMin, node.aabbMax);
 
-        // Count every bounding box test.
+        // Count every visited node.
         if (stats) {
-            ++stats->boundsTests;
+            ++stats->traversalSteps;
         }
 
         if (!aabb.hit(ray, interval)) {
             return false;
-        }
-
-        // Count nodes whose bounding boxes intersect the ray.
-        if (stats) {
-            ++stats->traversalSteps;
         }
 
         // Leaf node
