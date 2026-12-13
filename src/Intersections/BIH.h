@@ -335,7 +335,6 @@ private:
         return true;
     }
 
-
     [[nodiscard]] std::tuple<double, double>
     UpdateNodeLeftMaxRightMin(
         const uint nodeIdx,
