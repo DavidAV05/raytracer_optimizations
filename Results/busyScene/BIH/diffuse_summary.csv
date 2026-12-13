@@ -1,0 +1,4 @@
+Algorithm,Camera,TotalDiffuseRays,HitRays,AvgTraversalSteps,MinTraversalSteps,MaxTraversalSteps,AvgTriangleTests,MinTriangleTests,MaxTriangleTests
+BIH,Front,147264,92432,70.239257,1,837,134.707070,0,1533
+BIH,Side,139328,94006,70.772221,1,893,171.163585,0,1555
+BIH,Diagonal,153600,69472,96.438646,1,825,133.020872,0,1345

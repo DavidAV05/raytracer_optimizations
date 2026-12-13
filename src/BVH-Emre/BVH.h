@@ -12,7 +12,7 @@
 #include "../Types/Vec3.h"
 #include <array>
 #include <limits>
-
+namespace BVH_SAH_4W {
 enum class BVHSplitMethod
 {
     Median,
@@ -191,14 +191,9 @@ private:
     TraversalStats* stats
 ) const {
 
-    // STEP 1: Count the visited node.
+    // Count the visited node and its bounding box test.
     if (stats) {
         ++stats->traversalSteps;
-    }
-
-    // STEP 2: Count and test the node's bounding box.
-    if (stats) {
-        ++stats->boundsTests;
     }
 
     if (!node.bounds.hit(ray, interval)) {
@@ -581,3 +576,4 @@ private:
     return node;
 }
 };
+}

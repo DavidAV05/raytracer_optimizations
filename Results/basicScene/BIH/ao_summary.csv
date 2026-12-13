@@ -1,0 +1,4 @@
+Algorithm,Camera,TotalAORays,OccludedRays,UnoccludedRays,AvgTraversalSteps,MinTraversalSteps,MaxTraversalSteps,AvgTriangleTests,MinTriangleTests,MaxTriangleTests
+BIH,Front,87904,4529,83375,5.363578,1,75,34.274925,0,498
+BIH,Side,107872,17639,90233,13.703000,1,79,63.991165,0,501
+BIH,Diagonal,153600,6327,147273,6.403437,1,79,29.488177,0,498

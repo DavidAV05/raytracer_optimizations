@@ -1,0 +1,13 @@
+//
+// Created by emre- on 11.12.2026.
+//
+
+#ifndef SIMPLE_RENDERER_KDTREEVALIDATIONMAIN_H
+#define SIMPLE_RENDERER_KDTREEVALIDATIONMAIN_H
+
+
+class KDTreeValidationMain {
+};
+
+
+#endif //SIMPLE_RENDERER_KDTREEVALIDATIONMAIN_H
