@@ -1,0 +1,4 @@
+Algorithm,Camera,TotalAORays,OccludedRays,UnoccludedRays,AvgTraversalSteps,MinTraversalSteps,MaxTraversalSteps,AvgTriangleTests,MinTriangleTests,MaxTriangleTests
+KDTree,Front,147264,42304,104960,60.466536,1,213,35.444209,0,137
+KDTree,Side,139328,48183,91145,50.863624,1,199,31.557038,0,118
+KDTree,Diagonal,153600,39707,113893,61.080553,1,220,37.424551,0,132
