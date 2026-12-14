@@ -2,7 +2,7 @@
 
 # Simple Renderer
 
-a small witted style C++20 ray tracer i made, based on the concepts in
+a small witted style C++20 ray tracer [jochempunt](https://github.com/jochempunt) made, based on the concepts in
 [Ray Tracing in One Weekend](https://raytracing.github.io/).
 
 *Sidenote: This implementation differs from the book in a few areas and does not use path tracing.*
@@ -14,7 +14,7 @@ a small witted style C++20 ray tracer i made, based on the concepts in
 - diffuse, reflective, and dielectric materials
 - Blinn-Phong direct lighting
 - Point lights and ambient lighting
-- hard shadows & transmission thru glass
+- hard shadows & transmission through glass
 - antialiasing using per-pixel samples
 
 ## Requirements
