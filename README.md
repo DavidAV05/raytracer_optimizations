@@ -42,6 +42,8 @@ executable is placed at `build/simple_renderer` on Linux or
 `build/Release/simple_renderer.exe` on a single-config Visual Studio
 setup.
 
+Multiple flags are available, use `build/simple_renderer -h` to see the available options.
+
 ## Outputs
 
 The executable writes:
