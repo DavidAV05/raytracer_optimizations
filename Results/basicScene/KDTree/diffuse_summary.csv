@@ -1,4 +1,4 @@
 Algorithm,Camera,TotalDiffuseRays,HitRays,AvgTraversalSteps,MinTraversalSteps,MaxTraversalSteps,AvgTriangleTests,MinTriangleTests,MaxTriangleTests
-KDTree,Front,87904,13068,9.964552,1,151,5.791557,0,117
-KDTree,Side,107872,38875,24.277996,1,181,15.324746,0,114
-KDTree,Diagonal,153600,16671,9.360111,1,187,5.316211,0,127
+KDTree,Front,153600,3090,2.826139,1,146,1.171582,0,104
+KDTree,Side,153600,2598,2.494948,1,128,0.957845,0,104
+KDTree,Diagonal,153600,3377,2.928932,1,187,1.232031,0,137

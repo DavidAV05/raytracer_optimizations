@@ -1,4 +1,4 @@
 Algorithm,Camera,TotalDiffuseRays,HitRays,AvgTraversalSteps,MinTraversalSteps,MaxTraversalSteps,AvgTriangleTests,MinTriangleTests,MaxTriangleTests
-BVH_Midpoint,Front,147264,92432,64.768796,1,655,11.936543,0,378
-BVH_Midpoint,Side,139328,94006,65.182964,1,645,12.118720,0,352
-BVH_Midpoint,Diagonal,153600,69472,77.952682,1,671,15.188822,0,359
+BVH_Midpoint,Front,153600,16322,16.265768,1,673,2.745905,0,332
+BVH_Midpoint,Side,153600,18963,18.609128,1,639,3.281842,0,343
+BVH_Midpoint,Diagonal,153600,18304,18.863372,1,679,3.342402,0,340

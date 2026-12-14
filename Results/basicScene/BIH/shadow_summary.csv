@@ -1,4 +1,4 @@
 Algorithm,Camera,TotalShadowRays,OpaqueBlockedRays,TotalIntersectionQueries,AvgTraversalSteps,MinTraversalSteps,MaxTraversalSteps,AvgTriangleTests,MinTriangleTests,MaxTriangleTests
-BIH,Front,9492,307,9492,4.020228,1,77,15.263274,0,509
-BIH,Side,7873,1745,7873,13.895211,1,81,76.660993,0,487
-BIH,Diagonal,16756,234,16756,4.443901,1,63,12.336775,0,509
+BIH,Front,19013,730,19013,3.927576,1,87,9.534845,0,515
+BIH,Side,19032,423,19032,2.833438,1,87,6.551387,0,514
+BIH,Diagonal,18959,751,18959,4.166517,1,87,10.548974,0,511
