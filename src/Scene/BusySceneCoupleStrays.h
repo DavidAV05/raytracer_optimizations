@@ -28,7 +28,7 @@ public:
 
 
         for (std::size_t i = 0; i < smallGroupCount; ++i) {
-            constexpr double stray_offset = -3;
+            constexpr double stray_offset = -7.5;
 
             const double x = stray_offset + std::clamp(offset(generator), -3.5, 3.5);
             const double z = stray_offset + std::clamp(offset(generator), -3.5, 3.5);

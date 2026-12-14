@@ -39,682 +39,675 @@ namespace {
     constexpr double aoMaxDistance = 1.0;
 
 
-struct ExperimentCamera {
-    std::string name;
-    Point3 position;
-};
-
-// =============================================================
-// ALGORITHM FOLDER NAMES
-// =============================================================
-
-std::string getAlgorithmFolderName(const std::string& algorithmName) {
-    if (algorithmName == "bvh_median") return "BVH_Median";
-    if (algorithmName == "bvh_sah") return "BVH_SAH";
-    if (algorithmName == "bvh4") return "BVH_Wide4";
-    if (algorithmName == "kdtree") return "KDTree";
-    if (algorithmName == "bvh_midpoint") return "BVH_Midpoint";
-    if (algorithmName == "bih") return "BIH";
-
-    throw std::invalid_argument(
-        "Unknown benchmark algorithm: " + algorithmName
-    );
-}
-
-// =============================================================
-// CAMERA RAY GENERATION
-// =============================================================
-
-std::vector<Ray> generateExperimentRays(
-    const Point3& cameraPosition,
-    const Point3& target,
-    const std::size_t width,
-    const std::size_t height,
-    const double verticalFov
-) {
-    constexpr double pi = 3.14159265358979323846;
-
-    const double aspectRatio =
-        static_cast<double>(width) /
-        static_cast<double>(height);
-
-    const double halfHeight =
-        std::tan(verticalFov * pi / 360.0);
-
-    const double halfWidth = aspectRatio * halfHeight;
-
-    const Vec3 forward =
-        (target - cameraPosition).normalized();
-
-    Vec3 worldUp{0.0, 1.0, 0.0};
-
-    if (std::abs(forward.dot(worldUp)) > 0.99) {
-        worldUp = Vec3{0.0, 0.0, 1.0};
-    }
-
-    const Vec3 right =
-        forward.cross(worldUp).normalized();
-
-    const Vec3 cameraUp =
-        right.cross(forward).normalized();
-
-    std::vector<Ray> rays;
-    rays.reserve(width * height);
-
-    for (std::size_t y = 0; y < height; ++y) {
-        for (std::size_t x = 0; x < width; ++x) {
-            const double u =
-                (static_cast<double>(x) + 0.5) /
-                static_cast<double>(width);
-
-            const double v =
-                (static_cast<double>(y) + 0.5) /
-                static_cast<double>(height);
-
-            const double horizontal =
-                (2.0 * u - 1.0) * halfWidth;
-
-            const double vertical =
-                (1.0 - 2.0 * v) * halfHeight;
-
-            const Vec3 direction = (
-                forward +
-                right * horizontal +
-                cameraUp * vertical
-            ).normalized();
-
-            rays.emplace_back(cameraPosition, direction);
-        }
-    }
-
-    return rays;
-}
+    struct ExperimentCamera {
+        std::string name;
+        Point3 position;
+    };
 
     // =============================================================
-// DETERMINISTIC RANDOM SAMPLING
-// =============================================================
+    // ALGORITHM FOLDER NAMES
+    // =============================================================
 
-std::mt19937_64 createSampleRng(
-    const std::size_t cameraIndex,
-    const std::size_t primaryRayIndex,
-    const std::uint64_t streamSalt
-) {
-    constexpr std::uint64_t baseSeed =
-        0x9E3779B97F4A7C15ULL;
+    std::string getAlgorithmFolderName(const std::string &algorithmName) {
+        if (algorithmName == "bvh_median") return "BVH_Median";
+        if (algorithmName == "bvh_sah") return "BVH_SAH";
+        if (algorithmName == "bvh4") return "BVH_Wide4";
+        if (algorithmName == "kdtree") return "KDTree";
+        if (algorithmName == "bvh_midpoint") return "BVH_Midpoint";
+        if (algorithmName == "bih") return "BIH";
 
-    constexpr std::uint64_t cameraMultiplier =
-        0xBF58476D1CE4E5B9ULL;
+        throw std::invalid_argument(
+            "Unknown benchmark algorithm: " + algorithmName
+        );
+    }
 
-    constexpr std::uint64_t rayMultiplier =
-        0x94D049BB133111EBULL;
+    // =============================================================
+    // CAMERA RAY GENERATION
+    // =============================================================
 
-    const std::uint64_t seed =
-        baseSeed ^
-        (static_cast<std::uint64_t>(cameraIndex) *
-            cameraMultiplier) ^
-        (static_cast<std::uint64_t>(primaryRayIndex) *
-            rayMultiplier) ^
-        streamSalt;
+    std::vector<Ray> generateExperimentRays(
+        const Point3 &cameraPosition,
+        const Point3 &target,
+        const std::size_t width,
+        const std::size_t height,
+        const double verticalFov
+    ) {
+        constexpr double pi = 3.14159265358979323846;
 
-    return std::mt19937_64{seed};
-}
+        const double aspectRatio =
+                static_cast<double>(width) /
+                static_cast<double>(height);
+
+        const double halfHeight =
+                std::tan(verticalFov * pi / 360.0);
+
+        const double halfWidth = aspectRatio * halfHeight;
+
+        const Vec3 forward =
+                (target - cameraPosition).normalized();
+
+        Vec3 worldUp{0.0, 1.0, 0.0};
+
+        if (std::abs(forward.dot(worldUp)) > 0.99) {
+            worldUp = Vec3{0.0, 0.0, 1.0};
+        }
+
+        const Vec3 right =
+                forward.cross(worldUp).normalized();
+
+        const Vec3 cameraUp =
+                right.cross(forward).normalized();
+
+        std::vector<Ray> rays;
+        rays.reserve(width * height);
+
+        for (std::size_t y = 0; y < height; ++y) {
+            for (std::size_t x = 0; x < width; ++x) {
+                const double u =
+                        (static_cast<double>(x) + 0.5) /
+                        static_cast<double>(width);
+
+                const double v =
+                        (static_cast<double>(y) + 0.5) /
+                        static_cast<double>(height);
+
+                const double horizontal =
+                        (2.0 * u - 1.0) * halfWidth;
+
+                const double vertical =
+                        (1.0 - 2.0 * v) * halfHeight;
+
+                const Vec3 direction = (
+                    forward +
+                    right * horizontal +
+                    cameraUp * vertical
+                ).normalized();
+
+                rays.emplace_back(cameraPosition, direction);
+            }
+        }
+
+        return rays;
+    }
+
+    // =============================================================
+    // DETERMINISTIC RANDOM SAMPLING
+    // =============================================================
+
+    std::mt19937_64 createSampleRng(
+        const std::size_t cameraIndex,
+        const std::size_t primaryRayIndex,
+        const std::uint64_t streamSalt
+    ) {
+        constexpr std::uint64_t baseSeed =
+                0x9E3779B97F4A7C15ULL;
+
+        constexpr std::uint64_t cameraMultiplier =
+                0xBF58476D1CE4E5B9ULL;
+
+        constexpr std::uint64_t rayMultiplier =
+                0x94D049BB133111EBULL;
+
+        const std::uint64_t seed =
+                baseSeed ^
+                (static_cast<std::uint64_t>(cameraIndex) *
+                 cameraMultiplier) ^
+                (static_cast<std::uint64_t>(primaryRayIndex) *
+                 rayMultiplier) ^
+                streamSalt;
+
+        return std::mt19937_64{seed};
+    }
 
 
-// =============================================================
-// COSINE-WEIGHTED HEMISPHERE SAMPLING
-// =============================================================
+    // =============================================================
+    // COSINE-WEIGHTED HEMISPHERE SAMPLING
+    // =============================================================
 
-Vec3 sampleCosineWeightedHemisphere(
-    const Vec3& surfaceNormal,
-    std::mt19937_64& rng
-) {
-    constexpr double pi = 3.14159265358979323846;
+    Vec3 sampleCosineWeightedHemisphere(
+        const Vec3 &surfaceNormal,
+        std::mt19937_64 &rng
+    ) {
+        constexpr double pi = 3.14159265358979323846;
 
-    std::uniform_real_distribution<double> uniform(0.0, 1.0);
+        std::uniform_real_distribution<double> uniform(0.0, 1.0);
 
-    const double u1 = uniform(rng);
-    const double u2 = uniform(rng);
+        const double u1 = uniform(rng);
+        const double u2 = uniform(rng);
 
-    const double radius = std::sqrt(u1);
-    const double angle = 2.0 * pi * u2;
+        const double radius = std::sqrt(u1);
+        const double angle = 2.0 * pi * u2;
 
-    const double localX = radius * std::cos(angle);
-    const double localY = radius * std::sin(angle);
-    const double localZ = std::sqrt(1.0 - u1);
+        const double localX = radius * std::cos(angle);
+        const double localY = radius * std::sin(angle);
+        const double localZ = std::sqrt(1.0 - u1);
 
-    const Vec3 normal = surfaceNormal.normalized();
+        const Vec3 normal = surfaceNormal.normalized();
 
-    // Construct an orthonormal basis around the normal.
-    const Vec3 helper =
-        std::abs(normal.z()) < 0.999
-            ? Vec3{0.0, 0.0, 1.0}
-            : Vec3{0.0, 1.0, 0.0};
+        // Construct an orthonormal basis around the normal.
+        const Vec3 helper =
+                std::abs(normal.z()) < 0.999
+                    ? Vec3{0.0, 0.0, 1.0}
+                    : Vec3{0.0, 1.0, 0.0};
 
-    const Vec3 tangent =
-        helper.cross(normal).normalized();
+        const Vec3 tangent =
+                helper.cross(normal).normalized();
 
-    const Vec3 bitangent =
-        normal.cross(tangent);
+        const Vec3 bitangent =
+                normal.cross(tangent);
 
-    const Vec3 worldDirection =
-        localX * tangent +
-        localY * bitangent +
-        localZ * normal;
+        const Vec3 worldDirection =
+                localX * tangent +
+                localY * bitangent +
+                localZ * normal;
 
-    return worldDirection.normalized();
-}
+        return worldDirection.normalized();
+    }
 
     // =============================================================
     // MEASURE ONE COMPLETE SHADOW RAY
     // =============================================================
 
-    template <typename Acceleration>
+    template<typename Acceleration>
     ShadowRayRecord measureShadowRay(
-        const Acceleration& acceleration,
-        const Ray& shadowRay,
+        const Acceleration &acceleration,
+        const Ray &shadowRay,
         const double lightDistance,
         const std::size_t primaryRayIndex,
         const std::size_t lightIndex
     ) {
-    ShadowRayRecord result;
+        ShadowRayRecord result;
 
-    result.primaryRayIndex = primaryRayIndex;
-    result.lightIndex = lightIndex;
+        result.primaryRayIndex = primaryRayIndex;
+        result.lightIndex = lightIndex;
 
-    constexpr double shadowBias = 0.001;
+        constexpr double shadowBias = 0.001;
 
-    double tMin = shadowBias;
+        double tMin = shadowBias;
 
-    while (true) {
-        HitRecord hitRecord;
-        TraversalStats queryStats;
+        while (true) {
+            HitRecord hitRecord;
+            TraversalStats queryStats;
 
-        // One query of the acceleration structure.
-        const bool hit = acceleration.hit(
-            shadowRay,
-            Interval{tMin, lightDistance},
-            hitRecord,
-            queryStats
-        );
+            // One query of the acceleration structure.
+            const bool hit = acceleration.hit(
+                shadowRay,
+                Interval{tMin, lightDistance},
+                hitRecord,
+                queryStats
+            );
 
-        // Aggregate the work of every query belonging
-        // to this logical shadow ray.
-        ++result.intersectionQueries;
+            // Aggregate the work of every query belonging
+            // to this logical shadow ray.
+            ++result.intersectionQueries;
 
-        result.traversalSteps +=
-            queryStats.traversalSteps;
+            result.traversalSteps +=
+                    queryStats.traversalSteps;
 
-        result.triangleTests +=
-            queryStats.intersectionTests;
+            result.triangleTests +=
+                    queryStats.intersectionTests;
 
-        // No more intersections before the light.
-        if (!hit) {
-            break;
+            // No more intersections before the light.
+            if (!hit) {
+                break;
+            }
+
+            // Opaque objects block the shadow ray.
+            if (!hitRecord.material->isTransmissive()) {
+                result.blockedByOpaqueObject = true;
+                break;
+            }
+
+            // Transparent objects allow the ray to continue.
+            tMin = hitRecord.t + shadowBias;
         }
 
-        // Opaque objects block the shadow ray.
-        if (!hitRecord.material->isTransmissive()) {
-            result.blockedByOpaqueObject = true;
-            break;
-        }
-
-        // Transparent objects allow the ray to continue.
-        tMin = hitRecord.t + shadowBias;
+        return result;
     }
-
-    return result;
-}
 
     // =============================================================
     // MEASURE ONE DIFFUSE BOUNCE RAY
     // =============================================================
 
-    template <typename Acceleration>
+    template<typename Acceleration>
     DiffuseRayRecord measureDiffuseRay(
-        const Acceleration& acceleration,
-        const Ray& bounceRay,
+        const Acceleration &acceleration,
+        const Ray &bounceRay,
         const std::size_t primaryRayIndex,
         const std::size_t sampleIndex
     ) {
-    DiffuseRayRecord result;
+        DiffuseRayRecord result;
 
-    result.primaryRayIndex = primaryRayIndex;
-    result.sampleIndex = sampleIndex;
+        result.primaryRayIndex = primaryRayIndex;
+        result.sampleIndex = sampleIndex;
 
-    HitRecord hitRecord;
-    TraversalStats stats;
+        HitRecord hitRecord;
+        TraversalStats stats;
 
-    result.hit = acceleration.hit(
-        bounceRay,
-        Interval{
-            rayOriginBias,
-            std::numeric_limits<double>::infinity()
-        },
-        hitRecord,
-        stats
-    );
+        result.hit = acceleration.hit(
+            bounceRay,
+            Interval{
+                rayOriginBias,
+                std::numeric_limits<double>::infinity()
+            },
+            hitRecord,
+            stats
+        );
 
-    result.traversalSteps = stats.traversalSteps;
-    result.triangleTests = stats.intersectionTests;
+        result.traversalSteps = stats.traversalSteps;
+        result.triangleTests = stats.intersectionTests;
 
-    return result;
-}
+        return result;
+    }
 
     // =============================================================
     // MEASURE ONE AMBIENT OCCLUSION RAY
     // =============================================================
 
-    template <typename Acceleration>
+    template<typename Acceleration>
     AORayRecord measureAORay(
-        const Acceleration& acceleration,
-        const Ray& aoRay,
+        const Acceleration &acceleration,
+        const Ray &aoRay,
         const std::size_t primaryRayIndex,
         const std::size_t sampleIndex,
         const double maxDistance
     ) {
-    AORayRecord result;
+        AORayRecord result;
 
-    result.primaryRayIndex = primaryRayIndex;
-    result.sampleIndex = sampleIndex;
+        result.primaryRayIndex = primaryRayIndex;
+        result.sampleIndex = sampleIndex;
 
-    double tMin = rayOriginBias;
+        double tMin = rayOriginBias;
 
-    while (tMin < maxDistance) {
-        HitRecord hitRecord;
-        TraversalStats queryStats;
-
-        const bool hit = acceleration.hit(
-            aoRay,
-            Interval{tMin, maxDistance},
-            hitRecord,
-            queryStats
-        );
-
-        result.traversalSteps +=
-            queryStats.traversalSteps;
-
-        result.triangleTests +=
-            queryStats.intersectionTests;
-
-        if (!hit) {
-            break;
-        }
-
-        // Opaque geometry blocks the AO ray.
-        if (!hitRecord.material->isTransmissive()) {
-            result.occluded = true;
-            break;
-        }
-
-        // Continue through transmissive geometry.
-        tMin = hitRecord.t + rayOriginBias;
-    }
-
-    return result;
-}
-// =============================================================
-// RUN EXPERIMENT FOR ONE SELECTED STRUCTURE
-// =============================================================
-
-template <typename Acceleration>
-std::size_t runExperiment(
-    const Acceleration& acceleration,
-    const Scene& scene,
-    const HittableList& bruteForceReference,
-    const std::vector<ExperimentCamera>& cameras,
-    const std::vector<std::vector<Ray>>& cameraRays,
-    const std::string& algorithmName,
-    CsvWriter& csvWriter
-) {
-    std::size_t totalMismatches = 0;
-
-    const Interval interval{
-        0.001,
-        std::numeric_limits<double>::infinity()
-    };
-
-    for (std::size_t cameraIndex = 0;
-         cameraIndex < cameras.size();
-         ++cameraIndex) {
-
-        const auto& camera = cameras[cameraIndex];
-        const auto& rays = cameraRays[cameraIndex];
-
-        ExperimentResult result;
-
-        result.algorithm = algorithmName;
-        result.camera = camera.name;
-        result.totalRays = rays.size();
-
-        ShadowExperimentResult shadowResult;
-
-        shadowResult.algorithm = algorithmName;
-        shadowResult.camera = camera.name;
-
-        DiffuseExperimentResult diffuseResult;
-
-        diffuseResult.algorithm = algorithmName;
-        diffuseResult.camera = camera.name;
-
-        AOExperimentResult aoResult;
-
-        aoResult.algorithm = algorithmName;
-        aoResult.camera = camera.name;
-
-        for (std::size_t rayIndex = 0;
-             rayIndex < rays.size();
-             ++rayIndex) {
-
-            HitRecord record;
-            HitRecord referenceRecord;
-
-            TraversalStats stats;
+        while (tMin < maxDistance) {
+            HitRecord hitRecord;
+            TraversalStats queryStats;
 
             const bool hit = acceleration.hit(
-                rays[rayIndex],
-                interval,
-                record,
-                stats
+                aoRay,
+                Interval{tMin, maxDistance},
+                hitRecord,
+                queryStats
             );
 
-            const bool referenceHit = bruteForceReference.hit(
-                rays[rayIndex],
-                interval,
-                referenceRecord
-            );
+            result.traversalSteps +=
+                    queryStats.traversalSteps;
 
-            if (hit) {
-                ++result.hitRays;
-            } else {
-                ++result.missRays;
+            result.triangleTests +=
+                    queryStats.intersectionTests;
+
+            if (!hit) {
+                break;
             }
 
-            bool mismatch = hit != referenceHit;
+            // Opaque geometry blocks the AO ray.
+            if (!hitRecord.material->isTransmissive()) {
+                result.occluded = true;
+                break;
+            }
 
-            if (hit && referenceHit) {
-                const double scale = std::max(
-                    1.0,
-                    std::max(
-                        std::abs(record.t),
-                        std::abs(referenceRecord.t)
-                    )
+            // Continue through transmissive geometry.
+            tMin = hitRecord.t + rayOriginBias;
+        }
+
+        return result;
+    }
+
+    // =============================================================
+    // RUN EXPERIMENT FOR ONE SELECTED STRUCTURE
+    // =============================================================
+
+    template<typename Acceleration>
+    std::size_t runExperiment(
+        const Acceleration &acceleration,
+        const Scene &scene,
+        const HittableList &bruteForceReference,
+        const std::vector<ExperimentCamera> &cameras,
+        const std::vector<std::vector<Ray> > &cameraRays,
+        const std::string &algorithmName,
+        CsvWriter &csvWriter
+    ) {
+        std::size_t totalMismatches = 0;
+
+        const Interval interval{
+            0.001,
+            std::numeric_limits<double>::infinity()
+        };
+
+        for (std::size_t cameraIndex = 0;
+             cameraIndex < cameras.size();
+             ++cameraIndex) {
+            const auto &camera = cameras[cameraIndex];
+            const auto &rays = cameraRays[cameraIndex];
+
+            ExperimentResult result;
+
+            result.algorithm = algorithmName;
+            result.camera = camera.name;
+            result.totalRays = rays.size();
+
+            ShadowExperimentResult shadowResult;
+
+            shadowResult.algorithm = algorithmName;
+            shadowResult.camera = camera.name;
+
+            DiffuseExperimentResult diffuseResult;
+
+            diffuseResult.algorithm = algorithmName;
+            diffuseResult.camera = camera.name;
+
+            AOExperimentResult aoResult;
+
+            aoResult.algorithm = algorithmName;
+            aoResult.camera = camera.name;
+
+            for (std::size_t rayIndex = 0;
+                 rayIndex < rays.size();
+                 ++rayIndex) {
+                HitRecord record;
+                HitRecord referenceRecord;
+
+                TraversalStats stats;
+
+                const bool hit = acceleration.hit(
+                    rays[rayIndex],
+                    interval,
+                    record,
+                    stats
                 );
 
-                mismatch =
-                    std::abs(record.t - referenceRecord.t)
-                    > 1e-6 * scale;
+                const bool referenceHit = bruteForceReference.hit(
+                    rays[rayIndex],
+                    interval,
+                    referenceRecord
+                );
+
+                if (hit) {
+                    ++result.hitRays;
+                } else {
+                    ++result.missRays;
+                }
+
+                bool mismatch = hit != referenceHit;
+
+                if (hit && referenceHit) {
+                    const double scale = std::max(
+                        1.0,
+                        std::max(
+                            std::abs(record.t),
+                            std::abs(referenceRecord.t)
+                        )
+                    );
+
+                    mismatch =
+                            std::abs(record.t - referenceRecord.t)
+                            > 1e-6 * scale;
+                }
+
+                if (mismatch) {
+                    ++result.mismatches;
+                }
+
+                // Store primary ray measurements.
+                result.metrics.add(stats);
+
+                csvWriter.writeRay(
+                    algorithmName,
+                    camera.name,
+                    rayIndex,
+                    hit,
+                    stats
+                );
+
+                // =========================================================
+                // GENERATE SHADOW RAYS
+                // =========================================================
+
+                // The current renderer returns before direct lighting
+                // when the primary hit is on a transmissive surface.
+                // Therefore, those surfaces do not generate shadow rays.
+
+                if (referenceHit &&
+                    !referenceRecord.material->isTransmissive()) {
+                    constexpr double shadowBias = 0.001;
+
+                    // Use the same light iteration and front-facing
+                    // diffuse condition as the existing RayTracer.
+                    for (std::size_t lightIndex = 0;
+                         lightIndex < scene.lights().size();
+                         ++lightIndex) {
+                        const PointLight &light = scene.lights()[lightIndex];
+
+                        const Vec3 toLight =
+                                light.position - referenceRecord.intersectionPoint;
+
+                        const double lightDistance = toLight.length();
+
+                        if (lightDistance <= 1e-12) {
+                            continue;
+                        }
+
+                        const Vec3 lightDirection =
+                                toLight / lightDistance;
+
+                        const double diffuseIntensity = std::max(
+                            0.0,
+                            referenceRecord.normal.dot(lightDirection)
+                        );
+
+                        // The current RayTracer skips this light
+                        // when the surface faces away from it.
+                        if (diffuseIntensity <= 0.0) {
+                            continue;
+                        }
+
+                        const Point3 shadowOrigin =
+                                referenceRecord.intersectionPoint
+                                + shadowBias * referenceRecord.normal;
+
+                        const Ray shadowRay{
+                            shadowOrigin,
+                            lightDirection
+                        };
+
+                        // Measure the entire logical shadow ray.
+                        const ShadowRayRecord shadowRecord =
+                                measureShadowRay(
+                                    acceleration,
+                                    shadowRay,
+                                    lightDistance,
+                                    rayIndex,
+                                    lightIndex
+                                );
+
+                        ++shadowResult.totalShadowRays;
+
+                        if (shadowRecord.blockedByOpaqueObject) {
+                            ++shadowResult.opaqueBlockedRays;
+                        }
+
+                        shadowResult.totalIntersectionQueries +=
+                                shadowRecord.intersectionQueries;
+
+                        // Aggregate once per logical shadow ray,
+                        // not once per internal intersection query.
+                        shadowResult.traversalSteps.add(
+                            shadowRecord.traversalSteps
+                        );
+
+                        shadowResult.triangleTests.add(
+                            shadowRecord.triangleTests
+                        );
+
+                        csvWriter.writeShadowRay(
+                            algorithmName,
+                            camera.name,
+                            shadowRecord
+                        );
+                    }
+                }
+                // =========================================================
+                // GENERATE DIFFUSE BOUNCE AND AO RAYS
+                // =========================================================
+
+                if (referenceHit &&
+                    !referenceRecord.material->isTransmissive()) {
+                    const Vec3 normal =
+                            referenceRecord.normal.normalized();
+
+                    const Point3 secondaryOrigin =
+                            referenceRecord.intersectionPoint +
+                            rayOriginBias * normal;
+
+                    // -----------------------------------------------------
+                    // DIFFUSE BOUNCE RAYS
+                    // -----------------------------------------------------
+
+                    auto diffuseRng = createSampleRng(
+                        cameraIndex,
+                        rayIndex,
+                        0xD1FF053EULL
+                    );
+
+                    for (std::size_t sampleIndex = 0;
+                         sampleIndex < samplesPerSurface;
+                         ++sampleIndex) {
+                        const Vec3 direction =
+                                sampleCosineWeightedHemisphere(
+                                    normal,
+                                    diffuseRng
+                                );
+
+                        const Ray bounceRay{
+                            secondaryOrigin,
+                            direction
+                        };
+
+                        const DiffuseRayRecord diffuseRecord =
+                                measureDiffuseRay(
+                                    acceleration,
+                                    bounceRay,
+                                    rayIndex,
+                                    sampleIndex
+                                );
+
+                        ++diffuseResult.totalDiffuseRays;
+
+                        if (diffuseRecord.hit) {
+                            ++diffuseResult.hitRays;
+                        }
+
+                        diffuseResult.traversalSteps.add(
+                            diffuseRecord.traversalSteps
+                        );
+
+                        diffuseResult.triangleTests.add(
+                            diffuseRecord.triangleTests
+                        );
+
+                        csvWriter.writeDiffuseRay(
+                            algorithmName,
+                            camera.name,
+                            diffuseRecord
+                        );
+                    }
+
+                    // -----------------------------------------------------
+                    // AMBIENT OCCLUSION RAYS
+                    // -----------------------------------------------------
+
+                    auto aoRng = createSampleRng(
+                        cameraIndex,
+                        rayIndex,
+                        0xA0B1C2D3ULL
+                    );
+
+                    for (std::size_t sampleIndex = 0;
+                         sampleIndex < samplesPerSurface;
+                         ++sampleIndex) {
+                        const Vec3 direction =
+                                sampleCosineWeightedHemisphere(
+                                    normal,
+                                    aoRng
+                                );
+
+                        const Ray aoRay{
+                            secondaryOrigin,
+                            direction
+                        };
+
+                        const AORayRecord aoRecord =
+                                measureAORay(
+                                    acceleration,
+                                    aoRay,
+                                    rayIndex,
+                                    sampleIndex,
+                                    aoMaxDistance
+                                );
+
+                        ++aoResult.totalAORays;
+
+                        if (aoRecord.occluded) {
+                            ++aoResult.occludedRays;
+                        }
+
+                        aoResult.traversalSteps.add(
+                            aoRecord.traversalSteps
+                        );
+
+                        aoResult.triangleTests.add(
+                            aoRecord.triangleTests
+                        );
+
+                        csvWriter.writeAORay(
+                            algorithmName,
+                            camera.name,
+                            aoRecord
+                        );
+                    }
+                }
             }
 
-            if (mismatch) {
-                ++result.mismatches;
-            }
+            totalMismatches += result.mismatches;
 
-// Store primary ray measurements.
-result.metrics.add(stats);
+            csvWriter.writeSummary(result);
 
-csvWriter.writeRay(
-    algorithmName,
-    camera.name,
-    rayIndex,
-    hit,
-    stats
-);
+            csvWriter.writeShadowSummary(shadowResult);
 
-// =========================================================
-// GENERATE SHADOW RAYS
-// =========================================================
+            csvWriter.writeDiffuseSummary(diffuseResult);
 
-// The current renderer returns before direct lighting
-// when the primary hit is on a transmissive surface.
-// Therefore, those surfaces do not generate shadow rays.
+            csvWriter.writeAOSummary(aoResult);
 
-if (referenceHit &&
-    !referenceRecord.material->isTransmissive()) {
+            std::cout
+                    << algorithmName << " / " << camera.name
+                    << " | shadow rays: " << shadowResult.totalShadowRays
+                    << " | opaque blocked: " << shadowResult.opaqueBlockedRays
+                    << " | intersection queries: "
+                    << shadowResult.totalIntersectionQueries
+                    << '\n';
 
-    constexpr double shadowBias = 0.001;
+            std::cout
+                    << algorithmName << " / " << camera.name
+                    << " | hits: " << result.hitRays
+                    << " | misses: " << result.missRays
+                    << " | mismatches: " << result.mismatches
+                    << '\n';
 
-    // Use the same light iteration and front-facing
-    // diffuse condition as the existing RayTracer.
-    for (std::size_t lightIndex = 0;
-         lightIndex < scene.lights().size();
-         ++lightIndex) {
+            std::cout
+                    << algorithmName << " / " << camera.name
+                    << " | diffuse rays: " << diffuseResult.totalDiffuseRays
+                    << " | diffuse hits: " << diffuseResult.hitRays
+                    << '\n';
 
-        const PointLight& light = scene.lights()[lightIndex];
-
-        const Vec3 toLight =
-            light.position - referenceRecord.intersectionPoint;
-
-        const double lightDistance = toLight.length();
-
-        if (lightDistance <= 1e-12) {
-            continue;
+            std::cout
+                    << algorithmName << " / " << camera.name
+                    << " | AO rays: " << aoResult.totalAORays
+                    << " | occluded: " << aoResult.occludedRays
+                    << '\n';
         }
 
-        const Vec3 lightDirection =
-            toLight / lightDistance;
-
-        const double diffuseIntensity = std::max(
-            0.0,
-            referenceRecord.normal.dot(lightDirection)
-        );
-
-        // The current RayTracer skips this light
-        // when the surface faces away from it.
-        if (diffuseIntensity <= 0.0) {
-            continue;
-        }
-
-        const Point3 shadowOrigin =
-            referenceRecord.intersectionPoint
-            + shadowBias * referenceRecord.normal;
-
-        const Ray shadowRay{
-            shadowOrigin,
-            lightDirection
-        };
-
-        // Measure the entire logical shadow ray.
-        const ShadowRayRecord shadowRecord =
-            measureShadowRay(
-                acceleration,
-                shadowRay,
-                lightDistance,
-                rayIndex,
-                lightIndex
-            );
-
-        ++shadowResult.totalShadowRays;
-
-        if (shadowRecord.blockedByOpaqueObject) {
-            ++shadowResult.opaqueBlockedRays;
-        }
-
-        shadowResult.totalIntersectionQueries +=
-            shadowRecord.intersectionQueries;
-
-        // Aggregate once per logical shadow ray,
-        // not once per internal intersection query.
-        shadowResult.traversalSteps.add(
-            shadowRecord.traversalSteps
-        );
-
-        shadowResult.triangleTests.add(
-            shadowRecord.triangleTests
-        );
-
-        csvWriter.writeShadowRay(
-            algorithmName,
-            camera.name,
-            shadowRecord
-        );
+        return totalMismatches;
     }
-}
-            // =========================================================
-// GENERATE DIFFUSE BOUNCE AND AO RAYS
-// =========================================================
-
-if (referenceHit &&
-    !referenceRecord.material->isTransmissive()) {
-
-    const Vec3 normal =
-        referenceRecord.normal.normalized();
-
-    const Point3 secondaryOrigin =
-        referenceRecord.intersectionPoint +
-        rayOriginBias * normal;
-
-    // -----------------------------------------------------
-    // DIFFUSE BOUNCE RAYS
-    // -----------------------------------------------------
-
-    auto diffuseRng = createSampleRng(
-        cameraIndex,
-        rayIndex,
-        0xD1FF053EULL
-    );
-
-    for (std::size_t sampleIndex = 0;
-         sampleIndex < samplesPerSurface;
-         ++sampleIndex) {
-
-        const Vec3 direction =
-            sampleCosineWeightedHemisphere(
-                normal,
-                diffuseRng
-            );
-
-        const Ray bounceRay{
-            secondaryOrigin,
-            direction
-        };
-
-        const DiffuseRayRecord diffuseRecord =
-            measureDiffuseRay(
-                acceleration,
-                bounceRay,
-                rayIndex,
-                sampleIndex
-            );
-
-        ++diffuseResult.totalDiffuseRays;
-
-        if (diffuseRecord.hit) {
-            ++diffuseResult.hitRays;
-        }
-
-        diffuseResult.traversalSteps.add(
-            diffuseRecord.traversalSteps
-        );
-
-        diffuseResult.triangleTests.add(
-            diffuseRecord.triangleTests
-        );
-
-        csvWriter.writeDiffuseRay(
-            algorithmName,
-            camera.name,
-            diffuseRecord
-        );
-    }
-
-    // -----------------------------------------------------
-    // AMBIENT OCCLUSION RAYS
-    // -----------------------------------------------------
-
-    auto aoRng = createSampleRng(
-        cameraIndex,
-        rayIndex,
-        0xA0B1C2D3ULL
-    );
-
-    for (std::size_t sampleIndex = 0;
-         sampleIndex < samplesPerSurface;
-         ++sampleIndex) {
-
-        const Vec3 direction =
-            sampleCosineWeightedHemisphere(
-                normal,
-                aoRng
-            );
-
-        const Ray aoRay{
-            secondaryOrigin,
-            direction
-        };
-
-        const AORayRecord aoRecord =
-            measureAORay(
-                acceleration,
-                aoRay,
-                rayIndex,
-                sampleIndex,
-                aoMaxDistance
-            );
-
-        ++aoResult.totalAORays;
-
-        if (aoRecord.occluded) {
-            ++aoResult.occludedRays;
-        }
-
-        aoResult.traversalSteps.add(
-            aoRecord.traversalSteps
-        );
-
-        aoResult.triangleTests.add(
-            aoRecord.triangleTests
-        );
-
-        csvWriter.writeAORay(
-            algorithmName,
-            camera.name,
-            aoRecord
-        );
-    }
-}
-        }
-
-        totalMismatches += result.mismatches;
-
-        csvWriter.writeSummary(result);
-
-        csvWriter.writeShadowSummary(shadowResult);
-
-        csvWriter.writeDiffuseSummary(diffuseResult);
-
-        csvWriter.writeAOSummary(aoResult);
-
-        std::cout
-            << algorithmName << " / " << camera.name
-            << " | shadow rays: " << shadowResult.totalShadowRays
-            << " | opaque blocked: " << shadowResult.opaqueBlockedRays
-            << " | intersection queries: "
-            << shadowResult.totalIntersectionQueries
-            << '\n';
-
-        std::cout
-            << algorithmName << " / " << camera.name
-            << " | hits: " << result.hitRays
-            << " | misses: " << result.missRays
-            << " | mismatches: " << result.mismatches
-            << '\n';
-
-        std::cout
-    << algorithmName << " / " << camera.name
-    << " | diffuse rays: " << diffuseResult.totalDiffuseRays
-    << " | diffuse hits: " << diffuseResult.hitRays
-    << '\n';
-
-        std::cout
-            << algorithmName << " / " << camera.name
-            << " | AO rays: " << aoResult.totalAORays
-            << " | occluded: " << aoResult.occludedRays
-            << '\n';
-    }
-
-    return totalMismatches;
-}
-
 } // namespace
 
 // =============================================================
@@ -722,9 +715,9 @@ if (referenceHit &&
 // =============================================================
 
 void ExperimentRunner::run(
-    const Scene& scene,
-    const std::string& sceneName,
-    const std::string& algorithmName
+    const Scene &scene,
+    const std::string &sceneName,
+    const std::string &algorithmName
 ) const {
     constexpr std::size_t imageWidth = 160;
     constexpr std::size_t imageHeight = 120;
@@ -733,12 +726,12 @@ void ExperimentRunner::run(
     constexpr std::size_t maxLeafSize = 4;
 
     const std::string algorithmFolder =
-        getAlgorithmFolderName(algorithmName);
+            getAlgorithmFolderName(algorithmName);
 
-    std::vector<std::shared_ptr<Hittable>> boundedObjects;
-    std::vector<std::shared_ptr<Hittable>> unboundedObjects;
+    std::vector<std::shared_ptr<Hittable> > boundedObjects;
+    std::vector<std::shared_ptr<Hittable> > unboundedObjects;
 
-    for (const auto& object : scene.hittableList().objects()) {
+    for (const auto &object: scene.hittableList().objects()) {
         Aabb bounds;
 
         if (object->boundingBox(bounds)) {
@@ -756,15 +749,15 @@ void ExperimentRunner::run(
     std::cout << "Triangles in scene: " << scene.triangleCount() << '\n';
 
     const std::vector<ExperimentCamera> cameras{
-        {"Front", Point3{0.0, 0.0, 5.0}},
-        {"Side", Point3{5.0, 0.0, 0.0}},
-        {"Diagonal", Point3{3.0, 2.0, 3.0}}
+        {"Front", Point3{12.0, 8.0, 0.0}},
+        {"Side", Point3{0.0, 8.0, 12.0}},
+        {"Diagonal", Point3{8.0, 8.0, 8.0}}
     };
 
-    std::vector<std::vector<Ray>> cameraRays;
+    std::vector<std::vector<Ray> > cameraRays;
     cameraRays.reserve(cameras.size());
 
-    for (const auto& camera : cameras) {
+    for (const auto &camera: cameras) {
         cameraRays.push_back(
             generateExperimentRays(
                 camera.position,
@@ -777,9 +770,9 @@ void ExperimentRunner::run(
     }
 
     const std::filesystem::path outputDirectory =
-        std::filesystem::path("Results") /
-        sceneName /
-        algorithmFolder;
+            std::filesystem::path("Results") /
+            sceneName /
+            algorithmFolder;
 
     CsvWriter csvWriter(outputDirectory);
 
@@ -933,18 +926,18 @@ void ExperimentRunner::run(
     std::cout << "\n===== EXPERIMENT COMPLETED =====\n";
 
     std::cout
-        << "Total correctness mismatches: "
-        << totalMismatches << '\n';
+            << "Total correctness mismatches: "
+            << totalMismatches << '\n';
 
     std::cout
-        << "Results saved to: "
-        << outputDirectory.string() << '\n';
+            << "Results saved to: "
+            << outputDirectory.string() << '\n';
 
     if (totalMismatches == 0) {
         std::cout << "Correctness check: PASSED\n";
     } else {
         std::cerr
-            << "WARNING: Acceleration structure differs "
-            << "from Brute Force.\n";
+                << "WARNING: Acceleration structure differs "
+                << "from Brute Force.\n";
     }
 }

@@ -27,10 +27,10 @@ using uint = unsigned int;
 #include "Experiments/ExperimentRunner.h"
 
 static void create_scene_and_render(
-    const std::string& meshPath,
-    const std::string& outputPath,
-    const std::string& accelerationStructure = "brute_force",
-    const std::string& sceneName = "basicScene",
+    const std::string &meshPath,
+    const std::string &outputPath,
+    const std::string &accelerationStructure = "brute_force",
+    const std::string &sceneName = "basicScene",
     bool benchmarkMode = false
 ) {
     Scene scene;
@@ -38,14 +38,11 @@ static void create_scene_and_render(
     // Create the selected scene.
     if (sceneName == "basicScene") {
         scene = BasicScene(meshPath);
-    }
-    else if (sceneName == "busyScene") {
+    } else if (sceneName == "busyScene") {
         scene = BusyScene(meshPath);
-    }
-    else if (sceneName == "busySceneCoupleStrays") {
+    } else if (sceneName == "busySceneCoupleStrays") {
         scene = BusySceneCoupleStrays(meshPath);
-    }
-    else {
+    } else {
         throw std::runtime_error(
             "Invalid scene: " + sceneName
         );
@@ -66,7 +63,7 @@ static void create_scene_and_render(
     camera.imageWidth = 1000;
     camera.verticalFov = 40.0;
 
-    camera.lookFrom = Point3{0.0, 6.0, 5.0};
+    camera.lookFrom = Point3{8.0, 10.0, 8.0};
     camera.lookAt = Point3{0.0, 0.0, 0.0};
 
     Renderer renderer;
@@ -78,29 +75,25 @@ static void create_scene_and_render(
         renderer.render(
             camera, scene, scene.hittableList(), outputPath
         );
-    }
-    else if (accelerationStructure == "bvh_david") {
+    } else if (accelerationStructure == "bvh_david") {
         renderer.render(
             camera, scene, BVH(scene), outputPath
         );
-    }
-    else if (accelerationStructure == "bih") {
+    } else if (accelerationStructure == "bih") {
         renderer.render(
             camera, scene, BIH(scene), outputPath
         );
-    }
-    else {
+    } else {
         // Separate bounded and unbounded objects.
-        std::vector<std::shared_ptr<Hittable>> boundedObjects;
-        std::vector<std::shared_ptr<Hittable>> unboundedObjects;
+        std::vector<std::shared_ptr<Hittable> > boundedObjects;
+        std::vector<std::shared_ptr<Hittable> > unboundedObjects;
 
-        for (const auto& object : scene.hittableList().objects()) {
+        for (const auto &object: scene.hittableList().objects()) {
             Aabb bounds;
 
             if (object->boundingBox(bounds)) {
                 boundedObjects.push_back(object);
-            }
-            else {
+            } else {
                 unboundedObjects.push_back(object);
             }
         }
@@ -127,8 +120,7 @@ static void create_scene_and_render(
                     BVH_SAH_4W::BVHSplitMethod::Median
                 )
             );
-        }
-        else if (accelerationStructure == "bvh_sah") {
+        } else if (accelerationStructure == "bvh_sah") {
             renderOwnStructure(
                 BVH_SAH_4W::BVH(
                     boundedObjects,
@@ -136,16 +128,14 @@ static void create_scene_and_render(
                     BVH_SAH_4W::BVHSplitMethod::SAH
                 )
             );
-        }
-        else if (accelerationStructure == "bvh4") {
+        } else if (accelerationStructure == "bvh4") {
             renderOwnStructure(
                 BVH_SAH_4W::BVH4(
                     boundedObjects,
                     4
                 )
             );
-        }
-        else if (accelerationStructure == "kdtree") {
+        } else if (accelerationStructure == "kdtree") {
             renderOwnStructure(
                 KDTree(
                     boundedObjects,
@@ -153,8 +143,7 @@ static void create_scene_and_render(
                     32
                 )
             );
-        }
-        else {
+        } else {
             throw std::runtime_error(
                 "Invalid acceleration structure: "
                 + accelerationStructure
@@ -178,19 +167,19 @@ int main(const int argc, char *argv[]) {
     app.add_option("-a,--acceleration_structure",
                    accelerationStructure,
                    "The acceleration structure to use"
-                   )->check(CLI::IsMember({
-                   "bvh_midpoint",
-                   "brute_force",
-                   "bih",
-                   "bvh_median",
-                   "bvh_sah",
-                   "bvh4",
-                   "kdtree"
-               }));
+    )->check(CLI::IsMember({
+        "bvh_midpoint",
+        "brute_force",
+        "bih",
+        "bvh_median",
+        "bvh_sah",
+        "bvh4",
+        "kdtree"
+    }));
     app.add_option("-s",
                    sceneName,
                    "The scene which will be rendered. Default is 'basicScene'.")->check(
-        CLI::IsMember({"basicScene", "busyScene","busySceneCoupleStrays"}));
+        CLI::IsMember({"basicScene", "busyScene", "busySceneCoupleStrays"}));
     app.add_flag(
         "--benchmark, --b",
         benchmarkMode,
@@ -199,9 +188,9 @@ int main(const int argc, char *argv[]) {
 
     CLI11_PARSE(app, argc, argv);
 
-/*    if (outputPath == "render.ppm") {
-        outputPath = "render_" + accelerationStructure + ".ppm";
-    } */
+    /*    if (outputPath == "render.ppm") {
+            outputPath = "render_" + accelerationStructure + ".ppm";
+        } */
 
     create_scene_and_render(meshPath, outputPath, accelerationStructure, sceneName, benchmarkMode);
 
