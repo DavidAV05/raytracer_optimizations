@@ -25,9 +25,13 @@ public:
         // Use the same distribution as the main group, offset to a distant center.
         std::mt19937 generator(seed + 1);
         std::normal_distribution offset(0.0, 1.25);
+
+
         for (std::size_t i = 0; i < smallGroupCount; ++i) {
-            const double x = 8.0 + std::clamp(offset(generator), -3.5, 3.5);
-            const double z = 8.0 + std::clamp(offset(generator), -3.5, 3.5);
+            constexpr double stray_offset = -3;
+
+            const double x = stray_offset + std::clamp(offset(generator), -3.5, 3.5);
+            const double z = stray_offset + std::clamp(offset(generator), -3.5, 3.5);
             addObjToScene(*this, monkeyMeshPath, monkeyMaterial, Point3{x, 0.0, z}, false);
         }
     }
